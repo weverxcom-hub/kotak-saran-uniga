@@ -390,7 +390,7 @@ export type AppendPayload = {
 };
 
 /**
- * Append satu baris ke spreadsheet rekap. Skema kolom (12 kolom):
+ * Tambah satu baris ke tab pertama spreadsheet rekap. Skema kolom (12 kolom):
  *   A Timestamp
  *   B Saudara adalah
  *   C Unit kerja / Prodi
@@ -409,6 +409,7 @@ export type AppendPayload = {
 export async function appendSubmission(payload: AppendPayload): Promise<void> {
   const { sheetId } = getConfig();
   const sheets = getSheetsClient("write");
+  const tab = await ensureSaranHeader(sheets, sheetId);
   const isAnonim = payload.isAnonim === "Ya";
   const timestamp = formatIndonesianTimestamp(new Date());
   const row = [
@@ -425,13 +426,135 @@ export async function appendSubmission(payload: AppendPayload): Promise<void> {
     isAnonim ? (payload.kronologi ?? "") : "", // K
     isAnonim ? (payload.kontak ?? "") : "", // L
   ];
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: sheetId,
-    range: "A:L",
-    valueInputOption: "USER_ENTERED",
-    insertDataOption: "INSERT_ROWS",
-    requestBody: { values: [safeRow(row)] },
+  await appendRowFromColumnA(sheets, sheetId, tab.sheetId, row);
+}
+
+/** Judul kolom tab rekap saran (A–L), cocok dengan HEADER_PATTERNS. */
+export const SARAN_HEADERS = [
+  "Timestamp",
+  "Saudara adalah",
+  "Unit kerja / Prodi",
+  "Apakah Anonim?",
+  "Nama (jika identitas)",
+  "NIM/NIP (jika identitas)",
+  "Masukan (identitas)",
+  "Kronologi (identitas)",
+  "Kontak (identitas)",
+  "Masukan (anonim)",
+  "Kronologi (anonim)",
+  "Kontak (anonim)",
+] as const;
+
+type SheetsClient = ReturnType<typeof getSheetsClient>;
+
+/**
+ * Bentuk baris untuk `appendCells`. Semua sel ditulis sebagai teks
+ * (stringValue), jadi tidak ada yang dijalankan sebagai rumus dan tidak
+ * perlu awalan apostrof.
+ */
+export function toRowData(row: string[]) {
+  return {
+    values: row.map((v) => ({ userEnteredValue: { stringValue: v ?? "" } })),
+  };
+}
+
+/**
+ * Tambah satu baris SELALU mulai kolom A, di bawah baris terakhir yang
+ * berisi data.
+ *
+ * Jangan pakai `values.append`: API itu menebak letak "tabel" dari isi
+ * sheet. Kalau baris di atasnya bolong (mis. kolom E–I kosong untuk
+ * kiriman anonim), tebakannya bisa mulai dari kolom J sehingga seluruh
+ * baris bergeser (kejadian 04-12-2026).
+ */
+async function appendRowFromColumnA(
+  sheets: SheetsClient,
+  spreadsheetId: string,
+  tabId: number,
+  row: string[],
+): Promise<void> {
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          appendCells: {
+            sheetId: tabId,
+            rows: [toRowData(row)],
+            fields: "userEnteredValue",
+          },
+        },
+      ],
+    },
   });
+}
+
+/** Apakah baris pertama sudah berupa judul kolom (bukan data)? */
+export function isSaranHeaderRow(firstRow: string[] | undefined): boolean {
+  return /timestamp|stempel\s*waktu/i.test(String(firstRow?.[0] ?? ""));
+}
+
+/**
+ * Tab rekap saran = tab PERTAMA (sama dengan yang dibaca `fetchSubmissions`).
+ * Pastikan baris 1 berisi judul kolom. Kalau baris 1 ternyata data,
+ * sisipkan baris judul di atasnya (data tidak disentuh).
+ */
+async function ensureSaranHeader(
+  sheets: SheetsClient,
+  spreadsheetId: string,
+): Promise<{ sheetId: number; title: string }> {
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: "sheets.properties(sheetId,title,index)",
+  });
+  const first = (meta.data.sheets ?? [])
+    .map((s) => s.properties)
+    .filter((p): p is NonNullable<typeof p> => !!p)
+    .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))[0];
+  if (!first || first.sheetId == null || !first.title) {
+    throw new SheetsConfigError("Spreadsheet rekap tidak punya tab.");
+  }
+  const title = first.title;
+  const quoted = `'${title.replace(/'/g, "''")}'`;
+  const head = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `${quoted}!A1:L1`,
+    valueRenderOption: "FORMATTED_VALUE",
+  });
+  const firstRow = head.data.values?.[0] as string[] | undefined;
+  if (!isSaranHeaderRow(firstRow)) {
+    const hasData = (firstRow ?? []).some((c) => String(c ?? "").trim());
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [
+          ...(hasData
+            ? [
+                {
+                  insertDimension: {
+                    range: {
+                      sheetId: first.sheetId,
+                      dimension: "ROWS",
+                      startIndex: 0,
+                      endIndex: 1,
+                    },
+                    inheritFromBefore: false,
+                  },
+                },
+              ]
+            : []),
+          {
+            updateCells: {
+              start: { sheetId: first.sheetId, rowIndex: 0, columnIndex: 0 },
+              rows: [toRowData(SARAN_HEADERS.slice())],
+              fields: "userEnteredValue",
+            },
+          },
+        ],
+      },
+    });
+  }
+  return { sheetId: first.sheetId, title };
 }
 
 export type Stats = {
@@ -641,13 +764,17 @@ export async function appendWhistleblowerReport(
     "", // N — catatan publik
     timestamp, // O — status updated at
   ];
-  await sheets.spreadsheets.values.append({
+  const meta = await sheets.spreadsheets.get({
     spreadsheetId: sheetId,
-    range: `${WHISTLEBLOWER_SHEET_NAME}!A:O`,
-    valueInputOption: "USER_ENTERED",
-    insertDataOption: "INSERT_ROWS",
-    requestBody: { values: [safeRow(row)] },
+    fields: "sheets.properties(sheetId,title)",
   });
+  const tabId = (meta.data.sheets ?? []).find(
+    (t) => t.properties?.title === WHISTLEBLOWER_SHEET_NAME,
+  )?.properties?.sheetId;
+  if (tabId == null) {
+    throw new SheetsConfigError("Tab Whistleblower tidak ditemukan.");
+  }
+  await appendRowFromColumnA(sheets, sheetId, tabId, row);
   return { caseId, timestamp };
 }
 
