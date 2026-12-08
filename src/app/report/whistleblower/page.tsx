@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Building2, Inbox, ShieldAlert } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteFooter } from "@/components/site-footer";
 import { WhistleblowerDashboard } from "@/components/report/whistleblower-dashboard";
-import { readSessionEmail, SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { aksesSekarang, bolehSaran, bolehWb } from "@/lib/akses";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { ReportNav } from "@/components/report/report-nav";
 
@@ -25,13 +23,16 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ReportWhistleblowerPage() {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
-  if (!verifySessionToken(session)) {
-    // Verifikator/pimpinan (bukan admin) dikembalikan ke rekap saran.
-    redirect(readSessionEmail(session) ? "/report" : "/report/login?next=/report/whistleblower");
+export default async function ReportWhistleblowerPage() {
+  const akses = await aksesSekarang().catch(() => null);
+  if (!akses) {
+    redirect("/report/login?next=/report/whistleblower");
   }
-  const t = useTranslations("adminCommon");
+  if (!bolehWb(akses)) {
+    // Verifikator khusus saran.
+    redirect("/report");
+  }
+  const t = await getTranslations("adminCommon");
   return (
     <div className="relative min-h-screen overflow-x-clip">
 
@@ -60,7 +61,7 @@ export default function ReportWhistleblowerPage() {
       </header>
 
       <main className="container pb-16 pt-2">
-        <ReportNav active="whistleblower" admin={true} />
+        <ReportNav active="whistleblower" admin={akses.admin} saran={bolehSaran(akses)} wb />
 
         <WhistleblowerDashboard />
       </main>

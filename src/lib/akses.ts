@@ -17,10 +17,13 @@ export type Akses = {
   admin: boolean;
   verifikator: boolean;
   pimpinan: boolean;
-  /** Anggota panel verifikasi saat ini (termasuk admin bila perlu). */
+  /** Anggota panel verifikasi SARAN (termasuk admin bila perlu). */
   panel: string[];
-  /** Apakah orang ini anggota panel. */
+  /** Apakah orang ini anggota panel saran. */
   dalamPanel: boolean;
+  /** Panel verifikasi WHISTLEBLOWER (peran terpisah, orangnya boleh sama). */
+  panelWb: string[];
+  dalamPanelWb: boolean;
 };
 
 export async function aksesUntuk(email: string | null | undefined): Promise<Akses | null> {
@@ -36,10 +39,21 @@ export async function aksesUntuk(email: string | null | undefined): Promise<Akse
   }
   const verifikatorList = pengguna.filter((p) => p.peran === "verifikator-saran").map((p) => p.email);
   const verifikator = verifikatorList.includes(e);
+  const wbList = pengguna.filter((p) => p.peran === "verifikator-wb").map((p) => p.email);
   const pimpinan = pengguna.some((p) => p.peran === "pimpinan" && p.email === e);
-  if (!admin && !verifikator && !pimpinan) return null;
+  if (!admin && !verifikator && !pimpinan && !wbList.includes(e)) return null;
   const panel = panelVerifikator(verifikatorList, adminEmails());
-  return { email: e, admin, verifikator, pimpinan, panel, dalamPanel: panel.includes(e) };
+  const panelWb = panelVerifikator(wbList, adminEmails());
+  return {
+    email: e,
+    admin,
+    verifikator,
+    pimpinan,
+    panel,
+    dalamPanel: panel.includes(e),
+    panelWb,
+    dalamPanelWb: panelWb.includes(e),
+  };
 }
 
 /** Akses dari cookie sesi saat ini (null = belum login / tidak berhak). */
@@ -51,4 +65,12 @@ export async function aksesSekarang(): Promise<Akses | null> {
 /** Boleh melihat isi masukan yang belum/ tidak terverifikasi. */
 export function bolehLihatSemua(a: Akses): boolean {
   return a.admin || a.dalamPanel;
+}
+
+/** Boleh membuka rekap saran / rekap WB. */
+export function bolehSaran(a: Akses): boolean {
+  return a.admin || a.dalamPanel || a.pimpinan;
+}
+export function bolehWb(a: Akses): boolean {
+  return a.admin || a.dalamPanelWb || a.pimpinan;
 }

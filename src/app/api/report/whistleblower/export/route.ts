@@ -1,33 +1,11 @@
 import { NextResponse } from "next/server";
 import { safeCell } from "@/lib/safe-cell";
-import { cookies } from "next/headers";
-import {
-  applyWhistleblowerFilters,
-  fetchWhistleblowerReports,
-  SheetsConfigError,
-  type WhistleblowerFilters,
-  type WhistleblowerRow,
-} from "@/lib/sheets";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { SheetsConfigError, type WhistleblowerRow } from "@/lib/sheets";
+import { aksesSekarang, bolehWb } from "@/lib/akses";
+import { rekapWbUntuk, wbFiltersFromParams } from "@/lib/rekap-wb";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function buildFilters(searchParams: URLSearchParams): WhistleblowerFilters {
-  const get = (k: string) => searchParams.get(k) ?? undefined;
-  const mode = get("mode");
-  return {
-    q: get("q"),
-    kategori: get("kategori"),
-    unit: get("unit"),
-    mode:
-      mode === "Ya" || mode === "Tidak" || mode === "all"
-        ? (mode as WhistleblowerFilters["mode"])
-        : undefined,
-    dateFrom: get("dateFrom"),
-    dateTo: get("dateTo"),
-  };
-}
 
 const COLUMNS: Array<[string, (r: WhistleblowerRow) => string]> = [
   ["Waktu", (r) => r.timestamp],
@@ -42,6 +20,12 @@ const COLUMNS: Array<[string, (r: WhistleblowerRow) => string]> = [
   ["Kontak", (r) => r.kontak],
   ["Detail Pelaporan", (r) => r.detail],
   ["Kronologi & Bukti", (r) => r.kronologi],
+  ["Hasil verifikasi", (r) => r.hasil],
+  ["Suara (layak/tidak/abstain)", (r) =>
+    r.verifikasi ? `${r.verifikasi.layak}/${r.verifikasi.tidakLayak}/${r.verifikasi.abstain}` : ""],
+  ["Status", (r) => r.status],
+  ["Catatan publik", (r) => r.catatanPublik],
+  ["Status diperbarui", (r) => r.statusUpdatedAt],
 ];
 
 function csvEscape(value: string): string {
@@ -62,17 +46,15 @@ function toCSV(rows: WhistleblowerRow[]): string {
 }
 
 export async function GET(req: Request) {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
-  if (!verifySessionToken(session)) {
+  const akses = await aksesSekarang().catch(() => null);
+  if (!akses || !bolehWb(akses)) {
     return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   }
   const url = new URL(req.url);
-  const filters = buildFilters(url.searchParams);
   try {
-    const all = await fetchWhistleblowerReports();
-    const filtered = applyWhistleblowerFilters(all, filters);
-    const csv = toCSV(filtered);
-    const fileName = `whistleblower-feb-uniga-${new Date().toISOString().slice(0, 10)}.csv`;
+    const rekap = await rekapWbUntuk(akses, wbFiltersFromParams(url.searchParams));
+    const csv = toCSV(rekap.rows);
+    const fileName = `whistleblower-uniga-malang-${new Date().toISOString().slice(0, 10)}.csv`;
     return new NextResponse(csv, {
       status: 200,
       headers: {

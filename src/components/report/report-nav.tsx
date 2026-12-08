@@ -9,12 +9,22 @@ const ACTIVE =
 const IDLE =
   "inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground";
 
-/** Navigasi panel. Tab selain Kotak Saran hanya untuk admin. */
-export function ReportNav({ active, admin }: { active: Tab; admin: boolean }) {
+/** Navigasi panel sesuai peran. Unit & Pengguna hanya untuk admin. */
+export function ReportNav({
+  active,
+  admin,
+  saran = true,
+  wb = admin,
+}: {
+  active: Tab;
+  admin: boolean;
+  saran?: boolean;
+  wb?: boolean;
+}) {
   const t = useTranslations("adminCommon");
   const tabs: Array<{ id: Tab; href: string; label: string; Icon: typeof Inbox; adminOnly: boolean }> = [
-    { id: "saran", href: "/report", label: t("tabKotakSaran"), Icon: Inbox, adminOnly: false },
-    { id: "whistleblower", href: "/report/whistleblower", label: t("tabWhistleblower"), Icon: ShieldAlert, adminOnly: true },
+    { id: "saran", href: "/report", label: t("tabKotakSaran"), Icon: Inbox, adminOnly: !saran },
+    { id: "whistleblower", href: "/report/whistleblower", label: t("tabWhistleblower"), Icon: ShieldAlert, adminOnly: !wb },
     { id: "unit", href: "/report/units", label: t("tabUnit"), Icon: Building2, adminOnly: true },
     { id: "pengguna", href: "/report/pengguna", label: t("tabPengguna"), Icon: UserCog, adminOnly: true },
   ];

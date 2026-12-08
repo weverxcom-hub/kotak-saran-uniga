@@ -9,11 +9,17 @@ import { Select } from "@/components/ui/select";
 import type { Peran } from "@/lib/saran-config";
 
 type Pengguna = { email: string; peran: Peran; ditambahkan: string; oleh: string };
+/** Pilihan di formulir; "keduanya" = dua baris peran untuk orang yang sama. */
+type Pilihan = Peran | "keduanya";
 
 const PERAN_LABEL: Record<Peran, { judul: string; info: string }> = {
   "verifikator-saran": {
     judul: "Verifikator saran",
     info: "Menilai setiap masukan: Layak / Tidak layak / Abstain. Mayoritas (2 dari 3) memutuskan.",
+  },
+  "verifikator-wb": {
+    judul: "Verifikator WB",
+    info: "Menilai laporan pelanggaran (Whistleblower), juga 2 dari 3. Hanya tim ini (dan admin) yang melihat identitas pelapor.",
   },
   pimpinan: {
     judul: "Pimpinan",
@@ -27,7 +33,7 @@ export function PenggunaManager() {
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [email, setEmail] = React.useState("");
-  const [peran, setPeran] = React.useState<Peran>("verifikator-saran");
+  const [peran, setPeran] = React.useState<Pilihan>("keduanya");
 
   const load = React.useCallback(async () => {
     setError(null);
@@ -75,10 +81,18 @@ export function PenggunaManager() {
 
   const onTambah = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (await kirim("POST", { email, peran })) setEmail("");
+    const daftar: Peran[] = peran === "keduanya" ? ["verifikator-saran", "verifikator-wb"] : [peran];
+    let ok = true;
+    for (const p of daftar) ok = (await kirim("POST", { email, peran: p })) && ok;
+    if (ok) setEmail("");
   };
 
   const verifikator = (rows ?? []).filter((r) => r.peran === "verifikator-saran");
+  const verifikatorWb = (rows ?? []).filter((r) => r.peran === "verifikator-wb");
+  const ket = (n: number, nama: string) =>
+    n >= 3
+      ? `${nama}: ${n} verifikator, diputus mayoritas (${Math.floor(n / 2) + 1} suara searah).`
+      : `${nama}: verifikator baru ${n} orang, jadi admin ikut panel sampai ada 3.`;
 
   return (
     <div className="space-y-6">
@@ -112,9 +126,10 @@ export function PenggunaManager() {
             <Select
               id="pg-peran"
               value={peran}
-              onChange={(e) => setPeran(e.target.value as Peran)}
+              onChange={(e) => setPeran(e.target.value as Pilihan)}
               disabled={busy}
             >
+              <option value="keduanya">Verifikator saran + WB</option>
               {(Object.keys(PERAN_LABEL) as Peran[]).map((p) => (
                 <option key={p} value={p}>
                   {PERAN_LABEL[p].judul}
@@ -127,7 +142,11 @@ export function PenggunaManager() {
             Tambah
           </Button>
         </form>
-        <p className="mt-2 text-xs text-muted-foreground">{PERAN_LABEL[peran].info}</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {peran === "keduanya"
+            ? "Satu orang menjadi verifikator Kotak Saran sekaligus Whistleblower (2 dari 3 di masing-masing). Disarankan bukan pejabat struktural, karena laporan pelanggaran bisa menyangkut pimpinan."
+            : PERAN_LABEL[peran].info}
+        </p>
         {error ? (
           <p className="mt-3 flex items-center gap-1.5 text-sm text-destructive">
             <AlertCircle className="h-4 w-4" /> {error}
@@ -137,11 +156,8 @@ export function PenggunaManager() {
 
       <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
         <h2 className="mb-3 text-sm font-semibold text-foreground">Panel verifikator saat ini</h2>
-        <p className="text-sm text-foreground">
-          {verifikator.length >= 3
-            ? `${verifikator.length} verifikator. Masukan diputus oleh mayoritas (${Math.floor(verifikator.length / 2) + 1} suara searah).`
-            : `Verifikator baru ${verifikator.length} orang, jadi admin ikut menjadi anggota panel sampai ada 3 verifikator.`}
-        </p>
+        <p className="text-sm text-foreground">{ket(verifikator.length, "Kotak Saran")}</p>
+        <p className="mt-1 text-sm text-foreground">{ket(verifikatorWb.length, "Whistleblower")}</p>
       </section>
 
       <section className="rounded-2xl border border-border bg-card">

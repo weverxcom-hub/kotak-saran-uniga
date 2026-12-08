@@ -782,7 +782,7 @@ export { ensureTab, appendRowFromColumnA, getSheetsClient, getConfig, formatIndo
 
 export async function appendSuara(input: {
   id: string;
-  saluran: "saran";
+  saluran: "saran" | "wb";
   email: string;
   keputusan: KeputusanVerifikator;
   alasan: string;
@@ -803,7 +803,7 @@ export async function appendSuara(input: {
 }
 
 /** Semua suara per ID masukan untuk satu saluran. */
-export async function fetchSuara(saluran: "saran"): Promise<Map<string, Suara[]>> {
+export async function fetchSuara(saluran: "saran" | "wb"): Promise<Map<string, Suara[]>> {
   const { sheetId } = getConfig();
   const sheets = getSheetsClient("read");
   const out = new Map<string, Suara[]>();
@@ -890,6 +890,8 @@ export const WHISTLEBLOWER_HEADERS = [
   "Status",
   "Catatan Publik",
   "Status Updated At",
+  "Hasil verifikasi",
+  "Waktu verifikasi",
 ] as const;
 
 // Konstanta status whistleblower dipindah ke `lib/whistleblower-config.ts`
@@ -919,6 +921,11 @@ export type WhistleblowerRow = {
   status: WhistleblowerStatus;
   catatanPublik: string;
   statusUpdatedAt: string;
+  /** Verifikasi tim (kolom P–Q). */
+  hasil: HasilVerifikasi;
+  waktuVerifikasi: string;
+  /** Diisi rute API untuk verifikator/admin. */
+  verifikasi?: HitungVerifikasi;
 };
 
 export type WhistleblowerStats = {
@@ -991,14 +998,14 @@ async function ensureWhistleblowerSheet(): Promise<void> {
   // Sheet sudah ada — pastikan header row-nya 15 kolom (migrasi v1→v2).
   const headerRes = await sheets.spreadsheets.values.get({
     spreadsheetId: sheetId,
-    range: `${WHISTLEBLOWER_SHEET_NAME}!A1:O1`,
+    range: `${WHISTLEBLOWER_SHEET_NAME}!A1:Q1`,
     valueRenderOption: "FORMATTED_VALUE",
   });
   const headerRow = (headerRes.data.values?.[0] ?? []) as string[];
   if (headerRow.length < WHISTLEBLOWER_HEADERS.length) {
     await sheets.spreadsheets.values.update({
       spreadsheetId: sheetId,
-      range: `${WHISTLEBLOWER_SHEET_NAME}!A1:O1`,
+      range: `${WHISTLEBLOWER_SHEET_NAME}!A1:Q1`,
       valueInputOption: "RAW",
       requestBody: { values: [WHISTLEBLOWER_HEADERS.slice()] },
     });
@@ -1038,6 +1045,8 @@ export async function appendWhistleblowerReport(
     "Diterima", // M — status default
     "", // N — catatan publik
     timestamp, // O — status updated at
+    "Menunggu", // P — hasil verifikasi
+    "", // Q — waktu verifikasi
   ];
   const meta = await sheets.spreadsheets.get({
     spreadsheetId: sheetId,
@@ -1078,7 +1087,7 @@ export async function fetchWhistleblowerReports(): Promise<WhistleblowerRow[]> {
   try {
     const res = await sheets.spreadsheets.values.get({
       spreadsheetId: sheetId,
-      range: `${WHISTLEBLOWER_SHEET_NAME}!A:O`,
+      range: `${WHISTLEBLOWER_SHEET_NAME}!A:Q`,
       valueRenderOption: "FORMATTED_VALUE",
     });
     const values = (res.data.values as RawRow[] | undefined) ?? [];
@@ -1109,6 +1118,8 @@ export async function fetchWhistleblowerReports(): Promise<WhistleblowerRow[]> {
         statusUpdatedAt: cell(14)
           ? parseTimestamp(cell(14))
           : timestamp,
+        hasil: normalizeHasil(cell(15)),
+        waktuVerifikasi: cell(16) ? parseTimestamp(cell(16)) : "",
       });
     }
     return out;
@@ -1212,12 +1223,46 @@ export async function updateWhistleblowerStatus(
   return { statusUpdatedAt: now.toISOString(), rowIndex };
 }
 
+/**
+ * Kunci hasil verifikasi laporan WB (kolom P–Q). Kalau ditolak, status
+ * publik ikut "Ditolak / Tidak relevan" supaya pelapor tahu lewat Lacak.
+ */
+export async function setWbHasil(caseId: string, hasil: HasilVerifikasi): Promise<void> {
+  await ensureWhistleblowerSheet();
+  const { sheetId } = getConfig();
+  const sheets = getSheetsClient("write");
+  const col = await sheets.spreadsheets.values.get({
+    spreadsheetId: sheetId,
+    range: `${WHISTLEBLOWER_SHEET_NAME}!B:B`,
+  });
+  const ids = ((col.data.values as string[][] | undefined) ?? []).map((r) =>
+    String(r[0] ?? "").trim().toUpperCase(),
+  );
+  const idx = ids.findIndex((v, i) => i > 0 && v === caseId.trim().toUpperCase());
+  if (idx < 1) throw new CaseNotFoundError(`Case ID ${caseId} tidak ditemukan.`);
+  const row = idx + 1;
+  const now = formatIndonesianTimestamp(new Date());
+  const data: Array<{ range: string; values: string[][] }> = [
+    { range: `${WHISTLEBLOWER_SHEET_NAME}!P${row}:Q${row}`, values: [[hasil, hasil === "Menunggu" ? "" : now]] },
+  ];
+  if (hasil === "Ditolak") {
+    data.push({ range: `${WHISTLEBLOWER_SHEET_NAME}!M${row}`, values: [["Ditolak / Tidak relevan"]] });
+    data.push({ range: `${WHISTLEBLOWER_SHEET_NAME}!O${row}`, values: [[now]] });
+  }
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: sheetId,
+    requestBody: { valueInputOption: "RAW", data },
+  });
+}
+
 export type WhistleblowerFilters = {
   q?: string;
   kategori?: string;
   unit?: string;
   mode?: "Ya" | "Tidak" | "all";
   status?: WhistleblowerStatus | "all";
+  hasil?: HasilVerifikasi | "all";
+  bulan?: string; // YYYY-MM
   dateFrom?: string;
   dateTo?: string;
 };
@@ -1247,6 +1292,14 @@ export function applyWhistleblowerFilters(
     }
     if (filters.status && filters.status !== "all") {
       if (r.status !== filters.status) return false;
+    }
+    if (filters.hasil && filters.hasil !== "all" && r.hasil !== filters.hasil) return false;
+    if (filters.bulan && filters.bulan !== "all") {
+      const d = new Date(r.timestamp);
+      const key = isNaN(d.getTime())
+        ? ""
+        : new Date(d.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
+      if (key !== filters.bulan) return false;
     }
     if (!isNaN(from) || !isNaN(to)) {
       const t = Date.parse(r.timestamp);

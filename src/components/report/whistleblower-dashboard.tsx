@@ -36,6 +36,35 @@ import {
 import type { WhistleblowerStatus } from "@/lib/whistleblower-config";
 import type { WhistleblowerRow, WhistleblowerStats } from "@/lib/sheets";
 import { cn } from "@/lib/utils";
+import { VerifikasiPanel, type AksesInfo } from "@/components/report/verifikasi-panel";
+import type { RingkasanTersembunyi } from "@/lib/rekap-saran";
+import type { HasilVerifikasi } from "@/lib/saran-config";
+
+const HASIL_VISUAL: Record<HasilVerifikasi, { label: string; cls: string }> = {
+  Menunggu: {
+    label: "Menunggu verifikasi",
+    cls: "border border-amber-300/50 bg-amber-100/70 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-100",
+  },
+  Terverifikasi: {
+    label: "Terverifikasi",
+    cls: "border border-emerald-300/50 bg-emerald-100/70 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-100",
+  },
+  Ditolak: {
+    label: "Ditolak verifikator",
+    cls: "border border-rose-300/50 bg-rose-100/70 text-rose-800 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-100",
+  },
+};
+
+/** 24 bulan terakhir (WIB), terbaru dulu. */
+function daftarBulan(): string[] {
+  const now = new Date(Date.now() + 7 * 3600 * 1000);
+  const out: string[] = [];
+  for (let i = 0; i < 24; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    out.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  }
+  return out;
+}
 
 const LOCALE_TAG: Record<string, string> = { id: "id-ID", en: "en-US" };
 
@@ -60,6 +89,8 @@ type Filters = {
   unit: string;
   mode: "all" | "Ya" | "Tidak";
   status: "all" | WhistleblowerStatus;
+  hasil: "all" | HasilVerifikasi;
+  bulan: string;
   dateFrom: string;
   dateTo: string;
 };
@@ -70,6 +101,8 @@ const DEFAULT_FILTERS: Filters = {
   unit: "all",
   mode: "all",
   status: "all",
+  hasil: "all",
+  bulan: "",
   dateFrom: "",
   dateTo: "",
 };
@@ -112,6 +145,9 @@ type LoadState =
       total: number;
       totalAll: number;
       stats: WhistleblowerStats;
+      tersembunyi: RingkasanTersembunyi | null;
+      perHasil: Record<string, number>;
+      akses: AksesInfo;
     };
 
 function buildQuery(f: Filters): string {
@@ -121,6 +157,8 @@ function buildQuery(f: Filters): string {
   if (f.unit !== "all") sp.set("unit", f.unit);
   if (f.mode !== "all") sp.set("mode", f.mode);
   if (f.status !== "all") sp.set("status", f.status);
+  if (f.hasil !== "all") sp.set("hasil", f.hasil);
+  if (f.bulan) sp.set("bulan", f.bulan);
   if (f.dateFrom) sp.set("dateFrom", f.dateFrom);
   if (f.dateTo) sp.set("dateTo", f.dateTo);
   return sp.toString();
@@ -208,6 +246,9 @@ export function WhistleblowerDashboard() {
         total: number;
         totalAll: number;
         stats: WhistleblowerStats;
+        tersembunyi: RingkasanTersembunyi | null;
+        perHasil: Record<string, number>;
+        akses: AksesInfo;
       };
       setLoad({
         kind: "ready",
@@ -215,6 +256,9 @@ export function WhistleblowerDashboard() {
         total: data.total,
         totalAll: data.totalAll,
         stats: data.stats,
+        tersembunyi: data.tersembunyi,
+        perHasil: data.perHasil ?? {},
+        akses: data.akses,
       });
     } catch (err) {
       setLoad({
@@ -247,6 +291,8 @@ export function WhistleblowerDashboard() {
     filters.unit !== "all" ||
     filters.mode !== "all" ||
     filters.status !== "all" ||
+    filters.hasil !== "all" ||
+    filters.bulan !== "" ||
     filters.dateFrom !== "" ||
     filters.dateTo !== "";
 
@@ -298,44 +344,63 @@ export function WhistleblowerDashboard() {
           accent="primary"
         />
         <StatCard
-          label={t("denganIdentitas")}
+          label="Menunggu verifikasi"
           value={
             load.kind === "ready"
-              ? load.stats.identitas.toLocaleString(localeNumber)
+              ? (load.tersembunyi ? load.tersembunyi.menunggu : load.perHasil.Menunggu ?? 0).toLocaleString(localeNumber)
               : "—"
           }
+          hint={load.kind === "ready" && load.tersembunyi ? "hanya jumlah (isi dibuka setelah terverifikasi)" : undefined}
+          icon={<Clock className="h-5 w-5" />}
+          accent="warning"
+        />
+        <StatCard
+          label="Terverifikasi"
+          value={load.kind === "ready" ? (load.perHasil.Terverifikasi ?? 0).toLocaleString(localeNumber) : "—"}
           icon={<ShieldCheck className="h-5 w-5" />}
           accent="success"
         />
         <StatCard
-          label={t("anonim")}
+          label="Ditolak verifikator"
           value={
             load.kind === "ready"
-              ? load.stats.anonim.toLocaleString(localeNumber)
+              ? (load.tersembunyi ? load.tersembunyi.ditolak : load.perHasil.Ditolak ?? 0).toLocaleString(localeNumber)
               : "—"
           }
-          icon={<EyeOff className="h-5 w-5" />}
+          icon={<XCircle className="h-5 w-5" />}
           accent="accent"
         />
-        <StatCard
-          label={t("bulanAktif")}
-          value={
-            load.kind === "ready"
-              ? load.stats.perMonth.length.toLocaleString(localeNumber)
-              : "—"
-          }
-          hint={
-            load.kind === "ready" && load.stats.perMonth.length > 0
-              ? `${formatMonth(load.stats.perMonth[0].month, locale)} – ${formatMonth(
-                  load.stats.perMonth[load.stats.perMonth.length - 1].month,
-                  locale,
-                )}`
-              : undefined
-          }
-          icon={<Calendar className="h-5 w-5" />}
-          accent="warning"
-        />
       </section>
+
+      {load.kind === "ready" && load.tersembunyi ? (
+        <section className="rounded-2xl border border-border bg-card p-4 text-sm sm:p-5">
+          <p className="text-foreground">
+            Panel ini hanya menampilkan laporan yang <b>sudah terverifikasi</b>, tanpa identitas pelapor.{" "}
+            {load.tersembunyi.menunggu} laporan masih menunggu verifikasi dan {load.tersembunyi.ditolak} ditolak
+            verifikator.
+          </p>
+          {load.tersembunyi.alasanDitolak.length > 0 ? (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                Alasan penolakan ({load.tersembunyi.alasanDitolak.length})
+              </summary>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-foreground">
+                {load.tersembunyi.alasanDitolak.map((a, i) => (
+                  <li key={i}>{a}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </section>
+      ) : null}
+
+      {load.kind === "ready" && load.akses.dalamPanel ? (
+        <p className="rounded-xl border border-amber-300/50 bg-amber-50/60 px-4 py-3 text-xs text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
+          Anda anggota panel verifikator Whistleblower ({load.akses.panel.length} orang). Buka laporan berstatus
+          &ldquo;Menunggu verifikasi&rdquo; lalu pilih Layak / Tidak layak / Abstain. Wajib Abstain bila Anda disebut
+          atau terlibat dalam laporan.
+        </p>
+      ) : null}
 
       {/* Breakdown */}
       {load.kind === "ready" && load.stats.total > 0 ? (
@@ -474,6 +539,44 @@ export function WhistleblowerDashboard() {
           </div>
 
           <div>
+            <Label htmlFor="wb-hasil" className="mb-1.5 block text-xs">
+              Verifikasi
+            </Label>
+            <Select
+              id="wb-hasil"
+              value={filters.hasil}
+              onChange={(e) => setFilters((f) => ({ ...f, hasil: e.target.value as Filters["hasil"] }))}
+            >
+              <option value="all">{tCommon("all")}</option>
+              {(Object.keys(HASIL_VISUAL) as HasilVerifikasi[]).map((h) => (
+                <option key={h} value={h}>
+                  {HASIL_VISUAL[h].label}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="wb-bulan" className="mb-1.5 block text-xs">
+              Bulan
+            </Label>
+            <Select
+              id="wb-bulan"
+              value={filters.bulan}
+              onChange={(e) => setFilters((f) => ({ ...f, bulan: e.target.value }))}
+            >
+              <option value="">{tCommon("all")}</option>
+              {daftarBulan().map((m) => (
+                <option key={m} value={m}>
+                  {new Intl.DateTimeFormat(LOCALE_TAG[locale] ?? "id-ID", { month: "long", year: "numeric" }).format(
+                    new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1)),
+                  )}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
             <Label htmlFor="wb-dfrom" className="mb-1.5 block text-xs">
               {t("dateFrom")}
             </Label>
@@ -587,6 +690,9 @@ export function WhistleblowerDashboard() {
                         <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
                           {r.caseId}
                         </span>
+                        <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold", HASIL_VISUAL[r.hasil].cls)}>
+                          {HASIL_VISUAL[r.hasil].label}
+                        </span>
                         <span
                           className={cn(
                             "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold",
@@ -637,7 +743,22 @@ export function WhistleblowerDashboard() {
 
                   {isOpen ? (
                     <div className="border-t border-border bg-background/40 p-4 text-sm">
-                      <StatusEditor row={r} onUpdated={applyRowUpdate} />
+                      {r.verifikasi && (load.akses.admin || load.akses.dalamPanel) ? (
+                        <div className="mb-4">
+                          <VerifikasiPanel
+                            endpoint={`/api/admin/whistleblower/suara/${encodeURIComponent(r.caseId)}`}
+                            inputId={r.caseId}
+                            verifikasi={r.verifikasi}
+                            hasil={r.hasil}
+                            waktuVerifikasi={r.waktuVerifikasi}
+                            akses={load.akses}
+                            onChanged={() => void fetchData()}
+                          />
+                        </div>
+                      ) : null}
+                      {r.hasil === "Terverifikasi" && (load.akses.admin || load.akses.pimpinan) ? (
+                        <StatusEditor row={r} onUpdated={applyRowUpdate} />
+                      ) : null}
                       <dl className="mt-5 grid gap-3 sm:grid-cols-2">
                         <Field label={t("dCaseId")} value={r.caseId} />
                         <Field
@@ -651,7 +772,9 @@ export function WhistleblowerDashboard() {
                         />
                         <Field label={t("dPeran")} value={r.saudaraAdalah || "—"} />
                         <Field label={t("dUnit")} value={r.unitKerja || "—"} />
-                        {!isAnon ? (
+                        {!isAnon && load.tersembunyi ? (
+                          <Field label={t("dNama")} value="Dirahasiakan (hanya tim verifikator)" span />
+                        ) : !isAnon ? (
                           <>
                             <Field label={t("dNama")} value={r.nama || "—"} />
                             <Field label={t("dNim")} value={r.nim || "—"} />
