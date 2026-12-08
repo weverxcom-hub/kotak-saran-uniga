@@ -13,8 +13,8 @@ describe("baris Sheet rekap saran", () => {
     expect(isSaranHeaderRow([])).toBe(false);
   });
 
-  it("judul berisi 12 kolom A–L", () => {
-    expect(SARAN_HEADERS).toHaveLength(12);
+  it("judul berisi 15 kolom A–O", () => {
+    expect(SARAN_HEADERS).toHaveLength(15);
   });
 
   it("semua sel ditulis sebagai teks, termasuk yang mirip rumus", () => {
