@@ -4,6 +4,11 @@ import {
   type WhistleblowerStatus,
 } from "@/lib/whistleblower-config";
 import { safeRow } from "@/lib/safe-cell";
+import {
+  monthKeyFromSheet,
+  normalizeSaranStatus,
+  type SaranStatus,
+} from "@/lib/saran-config";
 import { formatWibTimestamp, generateCaseId } from "@/lib/waktu";
 
 /**
@@ -45,6 +50,13 @@ export type SubmissionRow = {
   masukan: string;
   kronologi: string;
   kontak: string;
+  /** Teks timestamp apa adanya dari Sheet (dipakai mencocokkan baris saat update). */
+  timestampRaw: string;
+  /** "YYYY-MM" (WIB) untuk filter bulanan. */
+  bulan: string;
+  status: SaranStatus;
+  catatan: string;
+  statusUpdatedAt: string; // ISO atau ""
 };
 
 export type SheetSchema = {
@@ -198,6 +210,9 @@ const HEADER_PATTERNS: Array<[keyof SubmissionRow, RegExp[]]> = [
   ["masukanAnonim", [/masukan.*anonim|saran.*anonim/i]],
   ["kronologiAnonim", [/kronologi.*anonim|kejadian.*anonim/i]],
   ["kontakAnonim", [/kontak.*anonim|wa.*anonim|telepon.*anonim/i]],
+  ["status", [/^status(?!.*(diperbarui|updated))/i]],
+  ["catatan", [/^catatan/i]],
+  ["statusUpdatedAt", [/status.*(diperbarui|updated)/i]],
 ];
 
 function buildColumnMap(headers: string[]): Record<keyof SubmissionRow, number> {
@@ -233,6 +248,9 @@ function buildColumnMap(headers: string[]): Record<keyof SubmissionRow, number> 
     ["masukanAnonim", 9],
     ["kronologiAnonim", 10],
     ["kontakAnonim", 11],
+    ["status", 12],
+    ["catatan", 13],
+    ["statusUpdatedAt", 14],
   ];
   for (const [field, idx] of FALLBACK) {
     if (map[field] === undefined && idx < headers.length) map[field] = idx;
@@ -291,6 +309,7 @@ export async function fetchSubmissions(): Promise<SubmissionRow[]> {
       return (row[idx] ?? "").toString().trim();
     };
     const isAnonim = get("isAnonim");
+    const timestampRaw = get("timestamp");
     const masukanIdentitas = get("masukanIdentitas");
     const masukanAnonim = get("masukanAnonim");
     out.push({
@@ -311,6 +330,14 @@ export async function fetchSubmissions(): Promise<SubmissionRow[]> {
       masukan: masukanIdentitas || masukanAnonim,
       kronologi: get("kronologiIdentitas") || get("kronologiAnonim"),
       kontak: get("kontakIdentitas") || get("kontakAnonim"),
+      timestampRaw,
+      bulan: monthKeyFromSheet(timestampRaw),
+      status: normalizeSaranStatus(get("status")),
+      catatan: get("catatan"),
+      statusUpdatedAt: (() => {
+        const raw = get("statusUpdatedAt");
+        return raw ? parseTimestamp(raw) : "";
+      })(),
     });
   }
   return out;
@@ -323,6 +350,8 @@ export type Filters = {
   mode?: "Ya" | "Tidak" | "all";
   dateFrom?: string; // YYYY-MM-DD
   dateTo?: string; // YYYY-MM-DD
+  status?: SaranStatus | "all";
+  bulan?: string; // YYYY-MM
 };
 
 export function applyFilters(
@@ -345,6 +374,10 @@ export function applyFilters(
       const wantAnonim = filters.mode === "Ya";
       if (isAnonim !== wantAnonim) return false;
     }
+    if (filters.status && filters.status !== "all" && r.status !== filters.status)
+      return false;
+    if (filters.bulan && filters.bulan !== "all" && r.bulan !== filters.bulan)
+      return false;
     if (!isNaN(from) || !isNaN(to)) {
       const t = Date.parse(r.timestamp);
       if (isNaN(t)) return false;
@@ -353,6 +386,7 @@ export function applyFilters(
     }
     if (q) {
       const haystack = [
+        r.catatan,
         r.saudaraAdalah,
         r.unitKerja,
         r.nama,
@@ -443,6 +477,9 @@ export const SARAN_HEADERS = [
   "Masukan (anonim)",
   "Kronologi (anonim)",
   "Kontak (anonim)",
+  "Status tindak lanjut",
+  "Catatan tindak lanjut",
+  "Status diperbarui",
 ] as const;
 
 type SheetsClient = ReturnType<typeof getSheetsClient>;
@@ -518,10 +555,19 @@ async function ensureSaranHeader(
   const quoted = `'${title.replace(/'/g, "''")}'`;
   const head = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `${quoted}!A1:L1`,
+    range: `${quoted}!A1:O1`,
     valueRenderOption: "FORMATTED_VALUE",
   });
   const firstRow = head.data.values?.[0] as string[] | undefined;
+  if (isSaranHeaderRow(firstRow) && (firstRow?.length ?? 0) < SARAN_HEADERS.length) {
+    // Skema lama 12 kolom → tambah judul M–O tanpa menyentuh data.
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `${quoted}!M1:O1`,
+      valueInputOption: "RAW",
+      requestBody: { values: [SARAN_HEADERS.slice(12)] },
+    });
+  }
   if (!isSaranHeaderRow(firstRow)) {
     const hasData = (firstRow ?? []).some((c) => String(c ?? "").trim());
     await sheets.spreadsheets.batchUpdate({
@@ -557,12 +603,63 @@ async function ensureSaranHeader(
   return { sheetId: first.sheetId, title };
 }
 
+export class SaranRowNotFoundError extends Error {}
+
+/**
+ * Simpan status & catatan tindak lanjut satu masukan (kolom M–O tab
+ * pertama). Masukan tidak punya ID, jadi baris dicocokkan lewat teks
+ * timestamp kolom A; kalau nomor baris bergeser (sheet diurutkan/dihapus),
+ * dicari ulang.
+ */
+export async function updateSaranStatus(
+  rowIndexHint: number,
+  input: { status: SaranStatus; catatan: string; timestampRaw: string },
+): Promise<{ statusUpdatedAt: string; rowIndex: number }> {
+  if (!Number.isInteger(rowIndexHint) || rowIndexHint < 2) {
+    throw new Error("rowIndex tidak valid.");
+  }
+  const { sheetId } = getConfig();
+  const sheets = getSheetsClient("write");
+  const tab = await ensureSaranHeader(sheets, sheetId);
+  const quoted = `'${tab.title.replace(/'/g, "''")}'`;
+  const col = await sheets.spreadsheets.values.get({
+    spreadsheetId: sheetId,
+    range: `${quoted}!A:A`,
+    valueRenderOption: "FORMATTED_VALUE",
+  });
+  const stamps = ((col.data.values as string[][] | undefined) ?? []).map((r) =>
+    String(r[0] ?? "").trim(),
+  );
+  const wanted = input.timestampRaw.trim();
+  let rowIndex = rowIndexHint;
+  if (stamps[rowIndexHint - 1] !== wanted) {
+    const matches = stamps
+      .map((v, i) => (i > 0 && v === wanted ? i + 1 : -1))
+      .filter((i) => i > 0);
+    if (matches.length !== 1) {
+      throw new SaranRowNotFoundError("Baris masukan tidak ditemukan.");
+    }
+    rowIndex = matches[0];
+  }
+  const now = new Date();
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: sheetId,
+    range: `${quoted}!M${rowIndex}:O${rowIndex}`,
+    valueInputOption: "RAW",
+    requestBody: {
+      values: [[input.status, input.catatan, formatIndonesianTimestamp(now)]],
+    },
+  });
+  return { statusUpdatedAt: now.toISOString(), rowIndex };
+}
+
 export type Stats = {
   total: number;
   anonim: number;
   identitas: number;
   perRole: Record<string, number>;
   perUnit: Record<string, number>;
+  perStatus: Record<string, number>;
   perMonth: Array<{ month: string; count: number }>;
 };
 
@@ -1037,21 +1134,17 @@ export function computeWhistleblowerStats(
 export function computeStats(rows: SubmissionRow[]): Stats {
   const perRole: Record<string, number> = {};
   const perUnit: Record<string, number> = {};
+  const perStatus: Record<string, number> = {};
   const perMonthMap = new Map<string, number>();
   let anonim = 0;
   for (const r of rows) {
+    perStatus[r.status] = (perStatus[r.status] ?? 0) + 1;
     const role = r.saudaraAdalah || "(tidak diisi)";
     perRole[role] = (perRole[role] ?? 0) + 1;
     const unit = r.unitKerja || "(tidak diisi)";
     perUnit[unit] = (perUnit[unit] ?? 0) + 1;
     if (/ya|anonim/i.test(r.isAnonim)) anonim++;
-    if (r.timestamp) {
-      const d = new Date(r.timestamp);
-      if (!isNaN(d.getTime())) {
-        const key = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-        perMonthMap.set(key, (perMonthMap.get(key) ?? 0) + 1);
-      }
-    }
+    if (r.bulan) perMonthMap.set(r.bulan, (perMonthMap.get(r.bulan) ?? 0) + 1);
   }
   const perMonth = Array.from(perMonthMap.entries())
     .map(([month, count]) => ({ month, count }))
@@ -1062,6 +1155,7 @@ export function computeStats(rows: SubmissionRow[]): Stats {
     identitas: rows.length - anonim,
     perRole,
     perUnit,
+    perStatus,
     perMonth,
   };
 }
