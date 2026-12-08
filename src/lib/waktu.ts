@@ -62,3 +62,25 @@ export function generateCaseId(now: Date, prefix = "WB"): string {
   }
   return `${prefix}-${p.yyyy}${p.mm}${p.dd}-${rand}`;
 }
+
+/**
+ * Baca teks waktu dari Sheet ("DD/MM/YYYY HH:mm:ss", selalu WIB) menjadi
+ * ISO UTC. Dulu memakai `new Date(y, m, d, h…)` = zona waktu SERVER; di
+ * Vercel (UTC) jam WIB terbaca sebagai UTC sehingga tampil 7 jam terlambat.
+ * Pola DD/MM dicoba lebih dulu karena Date.parse() menganggap MM/DD.
+ */
+export function parseWibTimestamp(raw: string): string {
+  if (!raw) return "";
+  const m = raw.match(
+    /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/,
+  );
+  if (m) {
+    const [, dd, mm, yyyy, h, min, sec] = m;
+    const year = yyyy.length === 2 ? 2000 + Number(yyyy) : Number(yyyy);
+    const utc = Date.UTC(year, Number(mm) - 1, Number(dd), Number(h) - 7, Number(min), Number(sec ?? 0));
+    if (!isNaN(utc)) return new Date(utc).toISOString();
+  }
+  const t = Date.parse(raw);
+  if (!isNaN(t)) return new Date(t).toISOString();
+  return raw;
+}

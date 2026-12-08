@@ -16,7 +16,7 @@ import {
   type Suara,
   type TindakLanjutStatus,
 } from "@/lib/saran-config";
-import { formatWibTimestamp, generateCaseId } from "@/lib/waktu";
+import { formatWibTimestamp, generateCaseId, parseWibTimestamp } from "@/lib/waktu";
 
 /**
  * Klien Google Sheets API — baca dan tulis ke spreadsheet rekap masukan.
@@ -277,32 +277,7 @@ function buildColumnMap(headers: string[]): Record<keyof SubmissionRow, number> 
 }
 
 function parseTimestamp(raw: string): string {
-  if (!raw) return "";
-  // Google Forms (Indonesia) menulis timestamp dalam format DD/MM/YYYY HH:mm:ss.
-  // Coba pola DD/MM lebih dulu, karena Date.parse() Node akan salah menafsirkan
-  // sebagai US MM/DD/YYYY ketika dd <= 12 dan mm <= 12 (mis. "5/3/2026" jadi May 3,
-  // padahal di form Indonesia maksudnya 5 Maret).
-  const m = raw.match(
-    /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/,
-  );
-  if (m) {
-    const [, dd, mm, yyyy, h, min, sec] = m;
-    const fullYear = yyyy.length === 2 ? 2000 + Number(yyyy) : Number(yyyy);
-    const d = new Date(
-      fullYear,
-      Number(mm) - 1,
-      Number(dd),
-      Number(h),
-      Number(min),
-      Number(sec ?? 0),
-    );
-    if (!isNaN(d.getTime())) return d.toISOString();
-  }
-  // Pola ISO atau format lain yang dipahami Date.parse (mis. spreadsheet yang
-  // sudah dinormalisasi ke ISO).
-  const t = Date.parse(raw);
-  if (!isNaN(t)) return new Date(t).toISOString();
-  return raw;
+  return parseWibTimestamp(raw);
 }
 
 export async function fetchSubmissions(): Promise<SubmissionRow[]> {
