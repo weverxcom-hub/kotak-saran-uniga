@@ -5,9 +5,16 @@ import {
 } from "@/lib/whistleblower-config";
 import { safeRow } from "@/lib/safe-cell";
 import {
+  kondisiOf,
   monthKeyFromSheet,
-  normalizeSaranStatus,
-  type SaranStatus,
+  normalizeHasil,
+  normalizeTindakLanjut,
+  type HasilVerifikasi,
+  type HitungVerifikasi,
+  type KeputusanVerifikator,
+  type Kondisi,
+  type Suara,
+  type TindakLanjutStatus,
 } from "@/lib/saran-config";
 import { formatWibTimestamp, generateCaseId } from "@/lib/waktu";
 
@@ -50,13 +57,18 @@ export type SubmissionRow = {
   masukan: string;
   kronologi: string;
   kontak: string;
-  /** Teks timestamp apa adanya dari Sheet (dipakai mencocokkan baris saat update). */
-  timestampRaw: string;
+  /** ID masukan (kolom P), mis. S-20261207-AB12CD34. */
+  id: string;
   /** "YYYY-MM" (WIB) untuk filter bulanan. */
   bulan: string;
-  status: SaranStatus;
+  hasil: HasilVerifikasi;
+  waktuVerifikasi: string; // ISO atau ""
+  tindakLanjut: TindakLanjutStatus;
   catatan: string;
   statusUpdatedAt: string; // ISO atau ""
+  kondisi: Kondisi;
+  /** Diisi rute API untuk verifikator/admin. */
+  verifikasi?: HitungVerifikasi;
 };
 
 export type SheetSchema = {
@@ -210,9 +222,12 @@ const HEADER_PATTERNS: Array<[keyof SubmissionRow, RegExp[]]> = [
   ["masukanAnonim", [/masukan.*anonim|saran.*anonim/i]],
   ["kronologiAnonim", [/kronologi.*anonim|kejadian.*anonim/i]],
   ["kontakAnonim", [/kontak.*anonim|wa.*anonim|telepon.*anonim/i]],
-  ["status", [/^status(?!.*(diperbarui|updated))/i]],
+  ["tindakLanjut", [/^status(?!.*(diperbarui|updated))/i]],
   ["catatan", [/^catatan/i]],
   ["statusUpdatedAt", [/status.*(diperbarui|updated)/i]],
+  ["id", [/^id$/i]],
+  ["hasil", [/hasil\s*verifikasi/i]],
+  ["waktuVerifikasi", [/waktu\s*verifikasi/i]],
 ];
 
 function buildColumnMap(headers: string[]): Record<keyof SubmissionRow, number> {
@@ -248,9 +263,12 @@ function buildColumnMap(headers: string[]): Record<keyof SubmissionRow, number> 
     ["masukanAnonim", 9],
     ["kronologiAnonim", 10],
     ["kontakAnonim", 11],
-    ["status", 12],
+    ["tindakLanjut", 12],
     ["catatan", 13],
     ["statusUpdatedAt", 14],
+    ["id", 15],
+    ["hasil", 16],
+    ["waktuVerifikasi", 17],
   ];
   for (const [field, idx] of FALLBACK) {
     if (map[field] === undefined && idx < headers.length) map[field] = idx;
@@ -310,6 +328,9 @@ export async function fetchSubmissions(): Promise<SubmissionRow[]> {
     };
     const isAnonim = get("isAnonim");
     const timestampRaw = get("timestamp");
+    const hasil = normalizeHasil(get("hasil"));
+    const tindakLanjut = normalizeTindakLanjut(get("tindakLanjut"));
+    const isoOrEmpty = (raw: string) => (raw ? parseTimestamp(raw) : "");
     const masukanIdentitas = get("masukanIdentitas");
     const masukanAnonim = get("masukanAnonim");
     out.push({
@@ -330,14 +351,14 @@ export async function fetchSubmissions(): Promise<SubmissionRow[]> {
       masukan: masukanIdentitas || masukanAnonim,
       kronologi: get("kronologiIdentitas") || get("kronologiAnonim"),
       kontak: get("kontakIdentitas") || get("kontakAnonim"),
-      timestampRaw,
+      id: get("id"),
       bulan: monthKeyFromSheet(timestampRaw),
-      status: normalizeSaranStatus(get("status")),
+      hasil,
+      waktuVerifikasi: isoOrEmpty(get("waktuVerifikasi")),
+      tindakLanjut,
       catatan: get("catatan"),
-      statusUpdatedAt: (() => {
-        const raw = get("statusUpdatedAt");
-        return raw ? parseTimestamp(raw) : "";
-      })(),
+      statusUpdatedAt: isoOrEmpty(get("statusUpdatedAt")),
+      kondisi: kondisiOf(hasil, tindakLanjut),
     });
   }
   return out;
@@ -350,7 +371,7 @@ export type Filters = {
   mode?: "Ya" | "Tidak" | "all";
   dateFrom?: string; // YYYY-MM-DD
   dateTo?: string; // YYYY-MM-DD
-  status?: SaranStatus | "all";
+  kondisi?: Kondisi | "all";
   bulan?: string; // YYYY-MM
 };
 
@@ -374,7 +395,7 @@ export function applyFilters(
       const wantAnonim = filters.mode === "Ya";
       if (isAnonim !== wantAnonim) return false;
     }
-    if (filters.status && filters.status !== "all" && r.status !== filters.status)
+    if (filters.kondisi && filters.kondisi !== "all" && r.kondisi !== filters.kondisi)
       return false;
     if (filters.bulan && filters.bulan !== "all" && r.bulan !== filters.bulan)
       return false;
@@ -386,6 +407,7 @@ export function applyFilters(
     }
     if (q) {
       const haystack = [
+        r.id,
         r.catatan,
         r.saudaraAdalah,
         r.unitKerja,
@@ -459,6 +481,12 @@ export async function appendSubmission(payload: AppendPayload): Promise<void> {
     isAnonim ? payload.masukan : "", // J
     isAnonim ? (payload.kronologi ?? "") : "", // K
     isAnonim ? (payload.kontak ?? "") : "", // L
+    "", // M status tindak lanjut
+    "", // N catatan
+    "", // O status diperbarui
+    generateCaseId(new Date(), "S"), // P ID
+    "Menunggu", // Q hasil verifikasi
+    "", // R waktu verifikasi
   ];
   await appendRowFromColumnA(sheets, sheetId, tab.sheetId, row);
 }
@@ -480,6 +508,9 @@ export const SARAN_HEADERS = [
   "Status tindak lanjut",
   "Catatan tindak lanjut",
   "Status diperbarui",
+  "ID",
+  "Hasil verifikasi",
+  "Waktu verifikasi",
 ] as const;
 
 type SheetsClient = ReturnType<typeof getSheetsClient>;
@@ -555,17 +586,17 @@ async function ensureSaranHeader(
   const quoted = `'${title.replace(/'/g, "''")}'`;
   const head = await sheets.spreadsheets.values.get({
     spreadsheetId,
-    range: `${quoted}!A1:O1`,
+    range: `${quoted}!A1:R1`,
     valueRenderOption: "FORMATTED_VALUE",
   });
   const firstRow = head.data.values?.[0] as string[] | undefined;
   if (isSaranHeaderRow(firstRow) && (firstRow?.length ?? 0) < SARAN_HEADERS.length) {
-    // Skema lama 12 kolom → tambah judul M–O tanpa menyentuh data.
+    // Skema lama (12/15 kolom) → lengkapi judul sampai R tanpa menyentuh data.
     await sheets.spreadsheets.values.update({
       spreadsheetId,
-      range: `${quoted}!M1:O1`,
+      range: `${quoted}!A1:R1`,
       valueInputOption: "RAW",
-      requestBody: { values: [SARAN_HEADERS.slice(12)] },
+      requestBody: { values: [SARAN_HEADERS.slice()] },
     });
   }
   if (!isSaranHeaderRow(firstRow)) {
@@ -605,52 +636,199 @@ async function ensureSaranHeader(
 
 export class SaranRowNotFoundError extends Error {}
 
+/** Tab pertama + nama ber-kutip untuk notasi A1. */
+async function saranTab(sheets: SheetsClient, spreadsheetId: string) {
+  const tab = await ensureSaranHeader(sheets, spreadsheetId);
+  return { ...tab, quoted: `'${tab.title.replace(/'/g, "''")}'` };
+}
+
+/** Nomor baris (1-indexed) masukan dengan ID tertentu, dari kolom P. */
+async function findSaranRow(
+  sheets: SheetsClient,
+  spreadsheetId: string,
+  quoted: string,
+  id: string,
+): Promise<number> {
+  const col = await sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range: `${quoted}!P:P`,
+  });
+  const ids = ((col.data.values as string[][] | undefined) ?? []).map((r) =>
+    String(r[0] ?? "").trim().toUpperCase(),
+  );
+  const want = id.trim().toUpperCase();
+  const idx = ids.findIndex((v, i) => i > 0 && v === want);
+  if (!want || idx < 1) throw new SaranRowNotFoundError(`Masukan ${id} tidak ditemukan.`);
+  return idx + 1;
+}
+
 /**
- * Simpan status & catatan tindak lanjut satu masukan (kolom M–O tab
- * pertama). Masukan tidak punya ID, jadi baris dicocokkan lewat teks
- * timestamp kolom A; kalau nomor baris bergeser (sheet diurutkan/dihapus),
- * dicari ulang.
+ * Beri ID ke masukan lama yang belum punya (kiriman sebelum fitur
+ * verifikasi). Mengembalikan true kalau ada yang ditulis.
  */
-export async function updateSaranStatus(
-  rowIndexHint: number,
-  input: { status: SaranStatus; catatan: string; timestampRaw: string },
-): Promise<{ statusUpdatedAt: string; rowIndex: number }> {
-  if (!Number.isInteger(rowIndexHint) || rowIndexHint < 2) {
-    throw new Error("rowIndex tidak valid.");
-  }
+export async function assignMissingSaranIds(rows: SubmissionRow[]): Promise<boolean> {
+  const missing = rows.filter((r) => !r.id);
+  if (missing.length === 0) return false;
   const { sheetId } = getConfig();
   const sheets = getSheetsClient("write");
-  const tab = await ensureSaranHeader(sheets, sheetId);
-  const quoted = `'${tab.title.replace(/'/g, "''")}'`;
+  const tab = await saranTab(sheets, sheetId);
+  // Cek langsung kolom P: jangan pernah menimpa ID yang sudah ada
+  // (mis. kalau REPORT_SHEET_RANGE membatasi kolom yang dibaca).
   const col = await sheets.spreadsheets.values.get({
     spreadsheetId: sheetId,
-    range: `${quoted}!A:A`,
-    valueRenderOption: "FORMATTED_VALUE",
+    range: `${tab.quoted}!P:P`,
   });
-  const stamps = ((col.data.values as string[][] | undefined) ?? []).map((r) =>
+  const existing = ((col.data.values as string[][] | undefined) ?? []).map((r) =>
     String(r[0] ?? "").trim(),
   );
-  const wanted = input.timestampRaw.trim();
-  let rowIndex = rowIndexHint;
-  if (stamps[rowIndexHint - 1] !== wanted) {
-    const matches = stamps
-      .map((v, i) => (i > 0 && v === wanted ? i + 1 : -1))
-      .filter((i) => i > 0);
-    if (matches.length !== 1) {
-      throw new SaranRowNotFoundError("Baris masukan tidak ditemukan.");
-    }
-    rowIndex = matches[0];
-  }
+  const kosong = missing.filter((r) => !existing[r.rowIndex - 1]);
+  if (kosong.length === 0) return false;
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: sheetId,
+    requestBody: {
+      valueInputOption: "RAW",
+      data: kosong.map((r) => ({
+        range: `${tab.quoted}!P${r.rowIndex}`,
+        values: [[generateCaseId(new Date(), "S")]],
+      })),
+    },
+  });
+  return true;
+}
+
+/** Simpan status & catatan tindak lanjut (kolom M–O). */
+export async function updateSaranTindakLanjut(
+  id: string,
+  input: { status: TindakLanjutStatus; catatan: string },
+): Promise<{ statusUpdatedAt: string }> {
+  const { sheetId } = getConfig();
+  const sheets = getSheetsClient("write");
+  const tab = await saranTab(sheets, sheetId);
+  const row = await findSaranRow(sheets, sheetId, tab.quoted, id);
   const now = new Date();
   await sheets.spreadsheets.values.update({
     spreadsheetId: sheetId,
-    range: `${quoted}!M${rowIndex}:O${rowIndex}`,
+    range: `${tab.quoted}!M${row}:O${row}`,
     valueInputOption: "RAW",
     requestBody: {
       values: [[input.status, input.catatan, formatIndonesianTimestamp(now)]],
     },
   });
-  return { statusUpdatedAt: now.toISOString(), rowIndex };
+  return { statusUpdatedAt: now.toISOString() };
+}
+
+/** Kunci hasil verifikasi (kolom Q–R) begitu mayoritas tercapai. */
+export async function setSaranHasil(id: string, hasil: HasilVerifikasi): Promise<void> {
+  const { sheetId } = getConfig();
+  const sheets = getSheetsClient("write");
+  const tab = await saranTab(sheets, sheetId);
+  const row = await findSaranRow(sheets, sheetId, tab.quoted, id);
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: sheetId,
+    range: `${tab.quoted}!Q${row}:R${row}`,
+    valueInputOption: "RAW",
+    requestBody: {
+      values: [[hasil, hasil === "Menunggu" ? "" : formatIndonesianTimestamp(new Date())]],
+    },
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────
+// Tab "Verifikasi": log semua suara verifikator (tidak pernah dihapus).
+//   A Waktu · B ID masukan · C Saluran · D Email · E Keputusan · F Alasan
+export const VERIFIKASI_SHEET_NAME = "Verifikasi";
+const VERIFIKASI_HEADERS = ["Waktu", "ID", "Saluran", "Email", "Keputusan", "Alasan"];
+
+async function ensureTab(
+  sheets: SheetsClient,
+  spreadsheetId: string,
+  title: string,
+  headers: string[],
+): Promise<number> {
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId,
+    fields: "sheets.properties(sheetId,title)",
+  });
+  const found = (meta.data.sheets ?? []).find((t) => t.properties?.title === title)
+    ?.properties?.sheetId;
+  if (found != null) return found;
+  const res = await sheets.spreadsheets.batchUpdate({
+    spreadsheetId,
+    requestBody: {
+      requests: [
+        {
+          addSheet: {
+            properties: {
+              title,
+              gridProperties: { rowCount: 1000, columnCount: headers.length, frozenRowCount: 1 },
+            },
+          },
+        },
+      ],
+    },
+  });
+  const tabId = res.data.replies?.[0]?.addSheet?.properties?.sheetId;
+  if (tabId == null) throw new SheetsConfigError(`Gagal membuat tab ${title}.`);
+  await sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range: `'${title}'!A1`,
+    valueInputOption: "RAW",
+    requestBody: { values: [headers] },
+  });
+  return tabId;
+}
+
+export { ensureTab, appendRowFromColumnA, getSheetsClient, getConfig, formatIndonesianTimestamp };
+
+export async function appendSuara(input: {
+  id: string;
+  saluran: "saran";
+  email: string;
+  keputusan: KeputusanVerifikator;
+  alasan: string;
+}): Promise<Suara> {
+  const { sheetId } = getConfig();
+  const sheets = getSheetsClient("write");
+  const tabId = await ensureTab(sheets, sheetId, VERIFIKASI_SHEET_NAME, VERIFIKASI_HEADERS);
+  const now = new Date();
+  await appendRowFromColumnA(sheets, sheetId, tabId, [
+    formatIndonesianTimestamp(now),
+    input.id,
+    input.saluran,
+    input.email.toLowerCase(),
+    input.keputusan,
+    input.alasan,
+  ]);
+  return { email: input.email.toLowerCase(), keputusan: input.keputusan, alasan: input.alasan, waktu: now.toISOString() };
+}
+
+/** Semua suara per ID masukan untuk satu saluran. */
+export async function fetchSuara(saluran: "saran"): Promise<Map<string, Suara[]>> {
+  const { sheetId } = getConfig();
+  const sheets = getSheetsClient("read");
+  const out = new Map<string, Suara[]>();
+  let values: string[][] = [];
+  try {
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: sheetId,
+      range: `'${VERIFIKASI_SHEET_NAME}'!A2:F`,
+    });
+    values = (res.data.values as string[][] | undefined) ?? [];
+  } catch (e) {
+    const msg = e instanceof Error ? e.message.toLowerCase() : "";
+    if (msg.includes("unable to parse range") || msg.includes("not found")) return out;
+    throw e;
+  }
+  for (const r of values) {
+    const [waktu, id, sal, email, keputusan, alasan] = r.map((c) => String(c ?? "").trim());
+    if (!id || sal !== saluran) continue;
+    if (keputusan !== "Layak" && keputusan !== "Tidak layak" && keputusan !== "Abstain") continue;
+    const key = id.toUpperCase();
+    const list = out.get(key) ?? [];
+    list.push({ email: email.toLowerCase(), keputusan, alasan: alasan ?? "", waktu: parseTimestamp(waktu) });
+    out.set(key, list);
+  }
+  return out;
 }
 
 export type Stats = {
@@ -659,7 +837,7 @@ export type Stats = {
   identitas: number;
   perRole: Record<string, number>;
   perUnit: Record<string, number>;
-  perStatus: Record<string, number>;
+  perKondisi: Record<string, number>;
   perMonth: Array<{ month: string; count: number }>;
 };
 
@@ -1134,11 +1312,11 @@ export function computeWhistleblowerStats(
 export function computeStats(rows: SubmissionRow[]): Stats {
   const perRole: Record<string, number> = {};
   const perUnit: Record<string, number> = {};
-  const perStatus: Record<string, number> = {};
+  const perKondisi: Record<string, number> = {};
   const perMonthMap = new Map<string, number>();
   let anonim = 0;
   for (const r of rows) {
-    perStatus[r.status] = (perStatus[r.status] ?? 0) + 1;
+    perKondisi[r.kondisi] = (perKondisi[r.kondisi] ?? 0) + 1;
     const role = r.saudaraAdalah || "(tidak diisi)";
     perRole[role] = (perRole[role] ?? 0) + 1;
     const unit = r.unitKerja || "(tidak diisi)";
@@ -1155,7 +1333,7 @@ export function computeStats(rows: SubmissionRow[]): Stats {
     identitas: rows.length - anonim,
     perRole,
     perUnit,
-    perStatus,
+    perKondisi,
     perMonth,
   };
 }

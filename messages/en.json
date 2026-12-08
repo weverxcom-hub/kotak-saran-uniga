@@ -300,7 +300,9 @@
     "kembaliKeRekap": "Back to recap",
     "tabKotakSaran": "Suggestions Box",
     "tabWhistleblower": "Whistleblower",
-    "tabUnit": "Manage Units / Programs"
+    "tabUnit": "Manage Units / Programs",
+    "tabPengguna": "Users",
+    "kelolaPengguna": "Manage Users"
   },
   "adminLogin": {
     "title": "Recap Admin Panel",

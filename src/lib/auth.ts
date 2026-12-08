@@ -77,6 +77,32 @@ export function readSession(token: string | undefined): Session | null {
   return isAdminEmail(email) ? { email } : null;
 }
 
+/**
+ * Email di sesi yang tanda tangan & masa berlakunya sah, TANPA cek daftar
+ * admin. Hak akses (admin/verifikator/pimpinan) diperiksa di
+ * `lib/akses.ts`, karena verifikator & pimpinan disimpan di Sheet.
+ */
+export function readSessionEmail(token: string | undefined): string | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 4 || parts[0] !== VERSION) return null;
+  const [, exp, subject, signature] = parts;
+  if (subject === PASSWORD_SUBJECT) return null;
+  const message = `${VERSION}.${exp}.${subject}`;
+  let expected: string;
+  try {
+    expected = sign(message);
+  } catch {
+    return null;
+  }
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  const expiresAt = Number(exp);
+  if (!Number.isFinite(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return null;
+  return Buffer.from(subject, "base64url").toString("utf8").toLowerCase();
+}
+
 export function verifySessionToken(token: string | undefined): boolean {
   return readSession(token) !== null;
 }

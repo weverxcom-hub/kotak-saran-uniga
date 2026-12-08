@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { aksesUntuk } from "@/lib/akses";
 import { OAuth2Client } from "google-auth-library";
 import {
   createSessionToken,
@@ -63,7 +64,15 @@ export async function POST(req: Request) {
     );
   }
 
-  if (!email || !verified || !isAdminEmail(email)) {
+  let allowed = false;
+  if (email && verified) {
+    try {
+      allowed = isAdminEmail(email) || (await aksesUntuk(email)) !== null;
+    } catch (err) {
+      console.warn("[google-login] gagal membaca daftar pengguna:", err instanceof Error ? err.message : err);
+    }
+  }
+  if (!email || !allowed) {
     console.warn("[google-login] akun tidak diizinkan:", email ?? "(tanpa email)");
     return NextResponse.json(
       { error: "Akun Google ini tidak terdaftar sebagai pengelola.", code: "not_allowed" },

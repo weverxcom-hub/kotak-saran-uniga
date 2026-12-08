@@ -300,7 +300,9 @@
     "kembaliKeRekap": "Kembali ke rekap",
     "tabKotakSaran": "Kotak Saran",
     "tabWhistleblower": "Whistleblower",
-    "tabUnit": "Kelola Unit / Prodi"
+    "tabUnit": "Kelola Unit / Prodi",
+    "tabPengguna": "Pengguna",
+    "kelolaPengguna": "Kelola Pengguna"
   },
   "adminLogin": {
     "title": "Panel Rekap Masukan",
