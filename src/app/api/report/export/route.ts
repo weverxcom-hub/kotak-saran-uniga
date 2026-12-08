@@ -1,14 +1,8 @@
 import { NextResponse } from "next/server";
 import { safeCell } from "@/lib/safe-cell";
-import { cookies } from "next/headers";
-import {
-  applyFilters,
-  fetchSubmissions,
-  SheetsConfigError,
-  type Filters,
-  type SubmissionRow,
-} from "@/lib/sheets";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { SheetsConfigError, type SubmissionRow } from "@/lib/sheets";
+import { aksesSekarang } from "@/lib/akses";
+import { filtersFromParams, rekapUntuk } from "@/lib/rekap-saran";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 /** Slug aman untuk filename CSV (lowercase, hanya a-z0-9-). */
@@ -24,24 +18,10 @@ function slugify(input: string): string {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function buildFilters(searchParams: URLSearchParams): Filters {
-  const get = (k: string) => searchParams.get(k) ?? undefined;
-  const mode = get("mode");
-  return {
-    q: get("q"),
-    role: get("role"),
-    unit: get("unit"),
-    mode:
-      mode === "Ya" || mode === "Tidak" || mode === "all"
-        ? (mode as Filters["mode"])
-        : undefined,
-    dateFrom: get("dateFrom"),
-    dateTo: get("dateTo"),
-  };
-}
-
 const COLUMNS: Array<[string, (r: SubmissionRow) => string]> = [
+  ["ID", (r) => r.id],
   ["Waktu", (r) => r.timestamp],
+  ["Bulan", (r) => r.bulan],
   ["Peran", (r) => r.saudaraAdalah],
   ["Unit/Prodi", (r) => r.unitKerja],
   ["Anonim?", (r) => (/ya|anonim/i.test(r.isAnonim) ? "Ya" : "Tidak")],
@@ -50,6 +30,13 @@ const COLUMNS: Array<[string, (r: SubmissionRow) => string]> = [
   ["Masukan", (r) => r.masukan],
   ["Kronologi", (r) => r.kronologi],
   ["Kontak", (r) => r.kontak],
+  ["Kondisi", (r) => r.kondisi],
+  ["Hasil verifikasi", (r) => r.hasil],
+  ["Suara (layak/tidak/abstain)", (r) =>
+    r.verifikasi ? `${r.verifikasi.layak}/${r.verifikasi.tidakLayak}/${r.verifikasi.abstain}` : ""],
+  ["Status tindak lanjut", (r) => (r.hasil === "Terverifikasi" ? r.tindakLanjut : "")],
+  ["Catatan tindak lanjut", (r) => r.catatan],
+  ["Status diperbarui", (r) => r.statusUpdatedAt],
 ];
 
 function csvEscape(value: string): string {
@@ -71,16 +58,14 @@ function toCSV(rows: SubmissionRow[]): string {
 }
 
 export async function GET(req: Request) {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
-  if (!verifySessionToken(session)) {
+  const akses = await aksesSekarang().catch(() => null);
+  if (!akses) {
     return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   }
   const url = new URL(req.url);
-  const filters = buildFilters(url.searchParams);
   try {
-    const all = await fetchSubmissions();
-    const filtered = applyFilters(all, filters);
-    const csv = toCSV(filtered);
+    const rekap = await rekapUntuk(akses, filtersFromParams(url.searchParams));
+    const csv = toCSV(rekap.rows);
     const slug = slugify(SITE_CONFIG.universityShort) || "kotak-saran";
     const fileName = `kotak-saran-${slug}-${new Date().toISOString().slice(0, 10)}.csv`;
     return new NextResponse(csv, {

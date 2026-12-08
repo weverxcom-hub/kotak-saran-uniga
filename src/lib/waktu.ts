@@ -54,11 +54,11 @@ const CASE_ID_RANDOM_LENGTH = 8;
  * (≈ 8,5 × 10^11 kemungkinan per hari) memakai generator kriptografis,
  * jadi tidak bisa ditebak untuk mengintip status laporan orang lain.
  */
-export function generateCaseId(now: Date): string {
+export function generateCaseId(now: Date, prefix = "WB"): string {
   const p = wibParts(now);
   let rand = "";
   for (let i = 0; i < CASE_ID_RANDOM_LENGTH; i++) {
     rand += CASE_ID_ALPHABET[randomInt(CASE_ID_ALPHABET.length)];
   }
-  return `WB-${p.yyyy}${p.mm}${p.dd}-${rand}`;
+  return `${prefix}-${p.yyyy}${p.mm}${p.dd}-${rand}`;
 }

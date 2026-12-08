@@ -61,3 +61,27 @@ describe("akses pengelola", () => {
     expect(verifySessionToken(undefined)).toBe(false);
   });
 });
+
+describe("email sesi untuk verifikator/pimpinan", () => {
+  beforeEach(() => {
+    vi.stubEnv("REPORT_SESSION_SECRET", "rahasia-test");
+    vi.stubEnv("REPORT_ADMIN_EMAILS", "admin@unigamalang.ac.id");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("token sah terbaca walau email bukan admin (peran dicek terpisah)", async () => {
+    const { readSessionEmail } = await import("@/lib/auth");
+    const token = createSessionToken("Verif@Unigamalang.ac.id");
+    expect(readSessionEmail(token)).toBe("verif@unigamalang.ac.id");
+    expect(verifySessionToken(token)).toBe(false); // bukan admin
+  });
+
+  it("token palsu / kedaluwarsa / sesi password ditolak", async () => {
+    const { readSessionEmail } = await import("@/lib/auth");
+    const token = createSessionToken("a@u.id");
+    expect(readSessionEmail(token.slice(0, -2) + "xx")).toBeNull();
+    expect(readSessionEmail(createSessionToken("a@u.id", -10))).toBeNull();
+    expect(readSessionEmail(createSessionToken(null))).toBeNull();
+    expect(readSessionEmail(undefined)).toBeNull();
+  });
+});

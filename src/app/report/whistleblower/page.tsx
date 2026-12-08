@@ -9,8 +9,9 @@ import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteFooter } from "@/components/site-footer";
 import { WhistleblowerDashboard } from "@/components/report/whistleblower-dashboard";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { readSessionEmail, SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { ReportNav } from "@/components/report/report-nav";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function ReportWhistleblowerPage() {
   const session = cookies().get(SESSION_COOKIE_NAME)?.value;
   if (!verifySessionToken(session)) {
-    redirect("/report/login?next=/report/whistleblower");
+    // Verifikator/pimpinan (bukan admin) dikembalikan ke rekap saran.
+    redirect(readSessionEmail(session) ? "/report" : "/report/login?next=/report/whistleblower");
   }
   const t = useTranslations("adminCommon");
   return (
@@ -58,29 +60,7 @@ export default function ReportWhistleblowerPage() {
       </header>
 
       <main className="container pb-16 pt-2">
-        <nav className="mb-5 flex items-center gap-1 overflow-x-auto rounded-xl border border-border bg-card/60 p-1 text-sm">
-          <Link
-            href="/report"
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          >
-            <Inbox className="h-4 w-4" />
-            {t("tabKotakSaran")}
-          </Link>
-          <span
-            aria-current="page"
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg bg-rose-600 px-3 py-2 font-medium text-white"
-          >
-            <ShieldAlert className="h-4 w-4" />
-            {t("tabWhistleblower")}
-          </span>
-          <Link
-            href="/report/units"
-            className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          >
-            <Building2 className="h-4 w-4" />
-            {t("tabUnit")}
-          </Link>
-        </nav>
+        <ReportNav active="whistleblower" admin={true} />
 
         <WhistleblowerDashboard />
       </main>
