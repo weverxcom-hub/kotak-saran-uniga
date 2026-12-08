@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { ROLE_OPTIONS, type SuggestionPayload } from "@/lib/form-config";
 import { appendSubmission, SheetsConfigError } from "@/lib/sheets";
 import { isHoneypotFilled, rateLimited, serverError } from "@/lib/api-response";
-import { RULES } from "@/lib/rate-limit";
+import { clientIp, RULES } from "@/lib/rate-limit";
+import { verifikasiTurnstile } from "@/lib/turnstile";
 import {
   fetchActiveUnits,
   formatUnitLabel,
@@ -124,6 +125,12 @@ export async function POST(req: Request) {
   // Bot yang mengisi field jebakan diberi balasan sukses palsu supaya
   // tidak tahu ia tertangkap; datanya tidak disimpan.
   if (isHoneypotFilled(json)) return NextResponse.json({ ok: true });
+  if (!(await verifikasiTurnstile((json as Record<string, unknown> | null)?.turnstileToken, clientIp(req)))) {
+    return NextResponse.json(
+      { error: "Verifikasi \"bukan robot\" gagal atau kedaluwarsa. Centang ulang lalu kirim lagi.", code: "captcha" },
+      { status: 400 },
+    );
+  }
 
   let validated: ValidatedPayload | { error: string };
   try {

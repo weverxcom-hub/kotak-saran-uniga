@@ -22,6 +22,7 @@ import {
   type WhistleblowerCategory,
 } from "@/lib/whistleblower-config";
 import { cn } from "@/lib/utils";
+import { TurnstileWidget, turnstileDipakai, type TurnstileHandle } from "@/components/turnstile-widget";
 
 type UnitGroup = {
   fakultas: string;
@@ -84,6 +85,8 @@ export function WhistleblowerForm() {
   const tCat = useTranslations("whistleblowerForm.categories");
   const [state, setState] = React.useState<FormState>(INITIAL_STATE);
   const [honeypot, setHoneypot] = React.useState("");
+  const [captcha, setCaptcha] = React.useState("");
+  const captchaRef = React.useRef<TurnstileHandle>(null);
   const [status, setStatus] = React.useState<SubmitStatus>({ kind: "idle" });
   const [units, setUnits] = React.useState<UnitsLoadState>({ kind: "loading" });
 
@@ -188,6 +191,7 @@ export function WhistleblowerForm() {
         detail: state.detail.trim(),
         kronologi: state.kronologi.trim() || undefined,
         website: honeypot || undefined,
+        turnstileToken: captcha || undefined,
       };
       const res = await fetch("/api/whistleblower", {
         method: "POST",
@@ -198,6 +202,7 @@ export function WhistleblowerForm() {
         const data = (await res.json().catch(() => null)) as
           | { error?: string }
           | null;
+        captchaRef.current?.reset(); // token Turnstile hanya sekali pakai
         setStatus({
           kind: "error",
           message:
@@ -540,10 +545,11 @@ export function WhistleblowerForm() {
         </div>
       ) : null}
 
+      <TurnstileWidget ref={captchaRef} onToken={setCaptcha} />
       <Button
         type="submit"
         size="lg"
-        disabled={status.kind === "submitting"}
+        disabled={status.kind === "submitting" || (turnstileDipakai && !captcha)}
         className="w-full bg-rose-600 text-white hover:bg-rose-700 sm:w-auto"
       >
         {status.kind === "submitting" ? (
