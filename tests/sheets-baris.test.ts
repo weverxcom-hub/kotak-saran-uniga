@@ -26,3 +26,22 @@ describe("baris Sheet rekap saran", () => {
     ]);
   });
 });
+
+import { applyWhistleblowerFilters, type WhistleblowerRow } from "@/lib/sheets";
+
+describe("filter laporan WB", () => {
+  const row = (o: Partial<WhistleblowerRow>): WhistleblowerRow => ({
+    rowIndex: 2, timestamp: "2026-11-30T18:30:00.000Z", caseId: "WB-1", kategori: "Lainnya",
+    saudaraAdalah: "", unitKerja: "", pihakTerlibat: "", isAnonim: "Ya", nama: "", nim: "", kontak: "",
+    detail: "", kronologi: "", status: "Diterima", catatanPublik: "", statusUpdatedAt: "",
+    hasil: "Menunggu", waktuVerifikasi: "", ...o,
+  });
+  it("hasil verifikasi", () => {
+    const rows = [row({}), row({ caseId: "WB-2", hasil: "Terverifikasi" })];
+    expect(applyWhistleblowerFilters(rows, { hasil: "Terverifikasi" }).map((r) => r.caseId)).toEqual(["WB-2"]);
+  });
+  it("bulan memakai WIB (30 Nov 18.30 UTC = 1 Des WIB)", () => {
+    expect(applyWhistleblowerFilters([row({})], { bulan: "2026-12" })).toHaveLength(1);
+    expect(applyWhistleblowerFilters([row({})], { bulan: "2026-11" })).toHaveLength(0);
+  });
+});

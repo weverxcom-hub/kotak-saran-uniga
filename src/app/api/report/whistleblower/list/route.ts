@@ -1,65 +1,36 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import {
-  applyWhistleblowerFilters,
-  computeWhistleblowerStats,
-  fetchWhistleblowerReports,
-  SheetsConfigError,
-  type WhistleblowerFilters,
-} from "@/lib/sheets";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { aksesSekarang, bolehWb } from "@/lib/akses";
+import { rekapWbUntuk, wbFiltersFromParams } from "@/lib/rekap-wb";
+import { SheetsConfigError } from "@/lib/sheets";
+import { serverError } from "@/lib/api-response";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function buildFilters(searchParams: URLSearchParams): WhistleblowerFilters {
-  const get = (k: string) => searchParams.get(k) ?? undefined;
-  const mode = get("mode");
-  return {
-    q: get("q"),
-    kategori: get("kategori"),
-    unit: get("unit"),
-    mode:
-      mode === "Ya" || mode === "Tidak" || mode === "all"
-        ? (mode as WhistleblowerFilters["mode"])
-        : undefined,
-    dateFrom: get("dateFrom"),
-    dateTo: get("dateTo"),
-  };
-}
-
 export async function GET(req: Request) {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
-  if (!verifySessionToken(session)) {
+  const akses = await aksesSekarang().catch(() => null);
+  if (!akses || !bolehWb(akses)) {
     return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   }
-  const url = new URL(req.url);
-  const filters = buildFilters(url.searchParams);
   try {
-    const all = await fetchWhistleblowerReports();
-    const filtered = applyWhistleblowerFilters(all, filters);
-    const stats = computeWhistleblowerStats(filtered);
+    const rekap = await rekapWbUntuk(akses, wbFiltersFromParams(new URL(req.url).searchParams));
     return NextResponse.json({
-      rows: filtered,
-      total: filtered.length,
-      totalAll: all.length,
-      stats,
+      ...rekap,
+      akses: {
+        email: akses.email,
+        admin: akses.admin,
+        dalamPanel: akses.dalamPanelWb,
+        pimpinan: akses.pimpinan,
+        panel: akses.panelWb,
+      },
     });
   } catch (e) {
     if (e instanceof SheetsConfigError) {
       return NextResponse.json(
-        {
-          error:
-            e.message +
-            " Silakan set environment variable atau hubungi pengelola sistem.",
-        },
+        { error: `${e.message} Silakan hubungi pengelola sistem.` },
         { status: 500 },
       );
     }
-    const message = e instanceof Error ? e.message : "Gagal memuat data.";
-    return NextResponse.json(
-      { error: `Gagal memuat data dari Spreadsheet: ${message}` },
-      { status: 500 },
-    );
+    return serverError(e, "report/whistleblower/list", "Gagal memuat data dari Spreadsheet.");
   }
 }

@@ -31,7 +31,7 @@ export const KONDISI = [
 ] as const;
 export type Kondisi = (typeof KONDISI)[number];
 
-export const PERAN = ["verifikator-saran", "pimpinan"] as const;
+export const PERAN = ["verifikator-saran", "verifikator-wb", "pimpinan"] as const;
 export type Peran = (typeof PERAN)[number];
 
 export function isTindakLanjutStatus(v: unknown): v is TindakLanjutStatus {

@@ -7,7 +7,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { SiteFooter } from "@/components/site-footer";
 import { ReportDashboard } from "@/components/report/report-dashboard";
-import { aksesSekarang } from "@/lib/akses";
+import { aksesSekarang, bolehSaran, bolehWb } from "@/lib/akses";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { ReportNav } from "@/components/report/report-nav";
 
@@ -28,6 +28,10 @@ export default async function ReportPage() {
   const akses = await aksesSekarang().catch(() => null);
   if (!akses) {
     redirect("/report/login");
+  }
+  if (!bolehSaran(akses)) {
+    // Verifikator khusus WB.
+    redirect("/report/whistleblower");
   }
   const t = await getTranslations("adminCommon");
   return (
@@ -58,7 +62,7 @@ export default async function ReportPage() {
       </header>
 
       <main className="container pb-16 pt-2">
-        <ReportNav active="saran" admin={akses.admin} />
+        <ReportNav active="saran" admin={akses.admin} wb={bolehWb(akses)} />
 
         <ReportDashboard />
       </main>

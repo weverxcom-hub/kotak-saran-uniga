@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import {
   CaseNotFoundError,
   isWhistleblowerStatus,
   updateWhistleblowerStatus,
 } from "@/lib/sheets";
 import { serverError } from "@/lib/api-response";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
+import { aksesSekarang } from "@/lib/akses";
+import { fetchWhistleblowerReports } from "@/lib/sheets";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,11 +29,14 @@ export async function PATCH(
   req: Request,
   { params }: { params: { rowIndex: string } },
 ) {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
-  if (!verifySessionToken(session)) {
+  const akses = await aksesSekarang().catch(() => null);
+  if (!akses) {
+    return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
+  }
+  if (!akses.admin && !akses.pimpinan) {
     return NextResponse.json(
-      { error: "Tidak terotorisasi." },
-      { status: 401 },
+      { error: "Hanya pimpinan/admin yang mengubah status tindak lanjut." },
+      { status: 403 },
     );
   }
 
@@ -84,6 +87,16 @@ export async function PATCH(
   }
 
   try {
+    // Status tindak lanjut hanya untuk laporan yang sudah terverifikasi tim.
+    const target = (await fetchWhistleblowerReports()).find(
+      (r) => r.caseId.toUpperCase() === caseId.toUpperCase(),
+    );
+    if (!target || target.hasil !== "Terverifikasi") {
+      return NextResponse.json(
+        { error: "Status hanya bisa diubah setelah laporan terverifikasi tim verifikator." },
+        { status: 409 },
+      );
+    }
     const result = await updateWhistleblowerStatus(rowIndex, {
       status,
       catatanPublik,
