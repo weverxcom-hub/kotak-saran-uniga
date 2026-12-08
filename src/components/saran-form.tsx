@@ -16,6 +16,7 @@ import {
 } from "@/lib/form-config";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
+import { TurnstileWidget, turnstileDipakai, type TurnstileHandle } from "@/components/turnstile-widget";
 
 /** Resolve translated description for a role; fallback to label if missing. */
 function roleDescr(
@@ -85,6 +86,8 @@ export function SaranForm() {
   const tCommon = useTranslations("common");
   const [state, setState] = React.useState<FormState>(INITIAL_STATE);
   const [honeypot, setHoneypot] = React.useState("");
+  const [captcha, setCaptcha] = React.useState("");
+  const captchaRef = React.useRef<TurnstileHandle>(null);
   const [status, setStatus] = React.useState<SubmitStatus>({ kind: "idle" });
   const [units, setUnits] = React.useState<UnitsLoadState>({ kind: "loading" });
   const errorRef = React.useRef<HTMLDivElement>(null);
@@ -171,7 +174,8 @@ export function SaranForm() {
       kronologi: state.kronologi.trim() || undefined,
       kontak: state.kontak.trim() || undefined,
       website: honeypot || undefined,
-    };
+      turnstileToken: captcha || undefined,
+    } as SuggestionPayload & { website?: string; turnstileToken?: string };
     try {
       const res = await fetch("/api/saran", {
         method: "POST",
@@ -180,6 +184,7 @@ export function SaranForm() {
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        captchaRef.current?.reset(); // token Turnstile hanya sekali pakai
         return showError(data?.error ?? t("errKirim"));
       }
       setStatus({ kind: "success" });
@@ -252,10 +257,11 @@ export function SaranForm() {
             b: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
           })}
         </p>
+        <TurnstileWidget ref={captchaRef} onToken={setCaptcha} />
         <Button
           type="submit"
           size="lg"
-          disabled={status.kind === "submitting"}
+          disabled={status.kind === "submitting" || (turnstileDipakai && !captcha)}
           className="w-full sm:w-auto"
         >
           {status.kind === "submitting" ? (

@@ -5,7 +5,8 @@ import {
 } from "@/lib/whistleblower-config";
 import { appendWhistleblowerReport, SheetsConfigError } from "@/lib/sheets";
 import { isHoneypotFilled, rateLimited, serverError } from "@/lib/api-response";
-import { RULES } from "@/lib/rate-limit";
+import { clientIp, RULES } from "@/lib/rate-limit";
+import { verifikasiTurnstile } from "@/lib/turnstile";
 import {
   fetchActiveUnits,
   formatUnitLabel,
@@ -141,6 +142,13 @@ export async function POST(req: Request) {
   if (isHoneypotFilled(json)) {
     return NextResponse.json({ error: "Laporan tidak dapat diproses." }, { status: 400 });
   }
+  if (!(await verifikasiTurnstile((json as Record<string, unknown> | null)?.turnstileToken, clientIp(req)))) {
+    return NextResponse.json(
+      { error: "Verifikasi \"bukan robot\" gagal atau kedaluwarsa. Centang ulang lalu kirim lagi.", code: "captcha" },
+      { status: 400 },
+    );
+  }
+
 
   let validated: ValidatedPayload | { error: string };
   try {
