@@ -18,3 +18,17 @@ describe("waktu WIB", () => {
     expect(ids.size).toBe(2000);
   });
 });
+
+import { parseWibTimestamp } from "@/lib/waktu";
+
+describe("baca waktu Sheet (WIB)", () => {
+  it("jam WIB menjadi UTC yang benar, tidak tergantung zona server", () => {
+    expect(parseWibTimestamp("08/12/2026 10:46:32")).toBe("2026-12-08T03:46:32.000Z");
+    expect(parseWibTimestamp("9/5/2026 5:43:58")).toBe("2026-05-08T22:43:58.000Z");
+    expect(parseWibTimestamp("01/01/2027 00:00:00")).toBe("2026-12-31T17:00:00.000Z");
+  });
+  it("kosong / format lain", () => {
+    expect(parseWibTimestamp("")).toBe("");
+    expect(parseWibTimestamp("2026-12-08T03:00:00Z")).toBe("2026-12-08T03:00:00.000Z");
+  });
+});
