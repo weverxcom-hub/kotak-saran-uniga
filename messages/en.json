@@ -169,12 +169,7 @@
     "roleDosenDescr": "Permanent or contract teaching staff / academics.",
     "roleMahasiswaDescr": "Active enrolled undergraduate, master, or doctoral students.",
     "roleTendikDescr": "Education staff & support personnel.",
-    "grupInternal": "Campus community",
-    "grupEksternal": "Public & external parties",
-    "roleCalonDescr": "Prospective students or new-student admission applicants.",
-    "roleOrtuDescr": "Parents or guardians of students / prospective students.",
-    "roleAlumniDescr": "UNIGA Malang graduates.",
-    "roleUmumDescr": "Residents, partners, institutions, or other external parties.",
+    "roleUmumDescr": "Prospective students, parents/guardians, alumni, partners, or residents.",
     "unitLabelLuar": "Unit / study program your feedback concerns",
     "unitHintLuar": "Choose the faculty or study program related to your feedback. If it concerns the university in general (admission, finance, general services) or you are unsure, choose REKTORAT & UNIT PUSAT."
   },
@@ -246,8 +241,6 @@
       "Pelanggaran Tata Tertib Pegawai": "Staff Conduct Violation",
       "Lainnya": "Other"
     },
-    "grupInternal": "Campus community",
-    "grupEksternal": "Public & external parties",
     "unitProdiLuar": "Unit / study program related to the report",
     "unitHintLuar": "Choose the unit where it happened. If unsure, choose REKTORAT & UNIT PUSAT."
   },

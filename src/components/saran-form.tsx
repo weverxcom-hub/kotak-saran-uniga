@@ -11,8 +11,7 @@ import { Select } from "@/components/ui/select";
 import { OptionCard } from "@/components/option-card";
 import {
   ROLE_DESCR_KEY,
-  ROLE_EKSTERNAL,
-  ROLE_INTERNAL,
+  ROLE_OPTIONS,
   isPeranEksternal,
   type AnonimChoice,
   type Role,
@@ -330,29 +329,17 @@ function StepTentangAnda({
         <Label className="mb-3 block">
           {t("saudaraAdalah")} <span className="text-destructive">*</span>
         </Label>
-        {(
-          [
-            ["grupInternal", ROLE_INTERNAL],
-            ["grupEksternal", ROLE_EKSTERNAL],
-          ] as const
-        ).map(([judul, daftar]) => (
-          <div key={judul} className="mb-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {t(judul)}
-            </p>
-            <div className="grid gap-2" role="radiogroup">
-              {daftar.map((role) => (
-                <OptionCard
-                  key={role}
-                  label={role}
-                  description={roleDescr(t, role)}
-                  selected={state.saudaraAdalah === role}
-                  onClick={() => update("saudaraAdalah", role)}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+        <div className="grid gap-2" role="radiogroup">
+          {ROLE_OPTIONS.map((role) => (
+            <OptionCard
+              key={role}
+              label={role}
+              description={roleDescr(t, role)}
+              selected={state.saudaraAdalah === role}
+              onClick={() => update("saudaraAdalah", role)}
+            />
+          ))}
+        </div>
         <div className="mt-2">
           <OptionCard
             size="sm"

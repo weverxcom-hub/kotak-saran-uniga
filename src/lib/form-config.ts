@@ -11,15 +11,11 @@
 /** Warga kampus. */
 export const ROLE_INTERNAL = ["DOSEN", "MAHASISWA", "TENDIK"] as const;
 /**
- * Pihak luar kampus: masyarakat juga boleh menyampaikan saran / laporan
- * (calon mahasiswa, orang tua, alumni, dll). Ditambah 18-12-2026.
+ * Pihak luar kampus: masyarakat juga boleh menyampaikan saran / laporan.
+ * Sengaja SATU pilihan (calon mahasiswa, orang tua/wali, alumni, mitra
+ * disebut di deskripsinya) agar daftar tetap pendek. Ditambah 18-12-2026.
  */
-export const ROLE_EKSTERNAL = [
-  "CALON MAHASISWA",
-  "ORANG TUA / WALI",
-  "ALUMNI",
-  "MASYARAKAT UMUM",
-] as const;
+export const ROLE_EKSTERNAL = ["MASYARAKAT UMUM"] as const;
 export const ROLE_OPTIONS = [...ROLE_INTERNAL, ...ROLE_EKSTERNAL] as const;
 export type Role = (typeof ROLE_OPTIONS)[number];
 
@@ -33,9 +29,6 @@ export const ROLE_DESCR_KEY: Record<Role, string> = {
   DOSEN: "roleDosenDescr",
   MAHASISWA: "roleMahasiswaDescr",
   TENDIK: "roleTendikDescr",
-  "CALON MAHASISWA": "roleCalonDescr",
-  "ORANG TUA / WALI": "roleOrtuDescr",
-  ALUMNI: "roleAlumniDescr",
   "MASYARAKAT UMUM": "roleUmumDescr",
 };
 

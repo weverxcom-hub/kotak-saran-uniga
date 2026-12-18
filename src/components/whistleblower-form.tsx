@@ -17,8 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import {
-  ROLE_EKSTERNAL,
-  ROLE_INTERNAL,
+  ROLE_OPTIONS,
   isPeranEksternal,
   type AnonimChoice,
 } from "@/lib/form-config";
@@ -274,20 +273,11 @@ export function WhistleblowerForm() {
               onChange={(e) => update("saudaraAdalah", e.target.value)}
             >
               <option value="">{t("selectRole")}</option>
-              <optgroup label={t("grupInternal")}>
-                {ROLE_INTERNAL.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label={t("grupEksternal")}>
-                {ROLE_EKSTERNAL.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </optgroup>
+              {ROLE_OPTIONS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
               <option value="Other">{t("lainnya")}</option>
             </Select>
             {state.saudaraAdalah === "Other" ? (

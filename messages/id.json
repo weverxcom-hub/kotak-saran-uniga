@@ -169,12 +169,7 @@
     "roleDosenDescr": "Pengajar / akademisi tetap maupun tidak tetap.",
     "roleMahasiswaDescr": "Mahasiswa aktif jenjang sarjana, magister, atau doktoral.",
     "roleTendikDescr": "Tenaga kependidikan & staf pendukung.",
-    "grupInternal": "Warga kampus",
-    "grupEksternal": "Masyarakat & pihak luar kampus",
-    "roleCalonDescr": "Calon pendaftar atau peserta penerimaan mahasiswa baru.",
-    "roleOrtuDescr": "Orang tua atau wali mahasiswa / calon mahasiswa.",
-    "roleAlumniDescr": "Lulusan UNIGA Malang.",
-    "roleUmumDescr": "Warga, mitra, instansi, atau pihak luar lainnya.",
+    "roleUmumDescr": "Calon mahasiswa, orang tua/wali, alumni, mitra, atau warga.",
     "unitLabelLuar": "Unit / program studi yang Anda maksud",
     "unitHintLuar": "Pilih fakultas atau prodi yang berkaitan dengan masukan Anda. Jika menyangkut kampus secara umum (pendaftaran, keuangan, layanan umum) atau Anda tidak yakin, pilih REKTORAT & UNIT PUSAT."
   },
@@ -246,8 +241,6 @@
       "Pelanggaran Tata Tertib Pegawai": "Pelanggaran Tata Tertib Pegawai",
       "Lainnya": "Lainnya"
     },
-    "grupInternal": "Warga kampus",
-    "grupEksternal": "Masyarakat & pihak luar kampus",
     "unitProdiLuar": "Unit / prodi yang berkaitan dengan laporan",
     "unitHintLuar": "Pilih unit tempat kejadian. Jika tidak tahu, pilih REKTORAT & UNIT PUSAT."
   },
