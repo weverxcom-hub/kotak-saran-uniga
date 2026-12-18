@@ -269,7 +269,7 @@ for tanya, jawab in [
      "Case ID tidak dapat ditampilkan ulang. Hubungi pengelola lewat email yang tertera di halaman Lacak, sebutkan "
      "perkiraan tanggal dan kategori laporan."),
     ("Muncul pesan “terlalu banyak percobaan”.",
-     "Satu perangkat dapat mengirim paling banyak 5 kiriman per 10 menit. Tunggu sebentar lalu coba lagi."),
+     "Satu jaringan internet (mis. satu Wi-Fi) dapat mengirim paling banyak 20 kiriman per 10 menit. Tunggu sebentar lalu coba lagi."),
     ("Captcha tidak muncul atau gagal.",
      "Muat ulang halaman, matikan pemblokir iklan/VPN untuk situs ini, atau coba peramban lain."),
     ("Bisakah kiriman diubah atau dibatalkan?",
@@ -397,7 +397,7 @@ para(d, "Saat ini pemberitahuan kiriman yang menunggu verifikasi dikirim lewat T
 H2("3.11 Data dan keamanan")
 butir(d, "Data tersimpan di Google Sheets milik universitas; aplikasi berjalan di Vercel. Akses ke berkas Sheet "
          "harus dibatasi pada pengelola sistem.")
-butir(d, "Pengamanan yang aktif: captcha Cloudflare Turnstile, pembatasan jumlah kiriman (5 per 10 menit), "
+butir(d, "Pengamanan yang aktif: captcha Cloudflare Turnstile, pembatasan jumlah kiriman (20 per 10 menit), "
          "jebakan bot, penolakan isi berbahaya untuk spreadsheet, login Google untuk pengelola, dan sesi "
          "bertanda tangan. Uji keamanan terakhir: 18–19 Desember 2026.")
 butir(d, "Jangan memotret layar panel untuk dibagikan, jangan meneruskan isi laporan WB ke grup percakapan, dan "

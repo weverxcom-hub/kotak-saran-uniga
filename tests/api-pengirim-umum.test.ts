@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // variabel lewat closure, jadi aman.
 import { POST as postSaran } from "@/app/api/saran/route";
 import { POST as postWb } from "@/app/api/whistleblower/route";
+import { RULES } from "@/lib/rate-limit";
 
 const appendSubmission = vi.fn(async (_p: unknown) => {});
 const appendWhistleblowerReport = vi.fn(async (_p: unknown) => ({
@@ -152,15 +153,16 @@ describe("POST /api/saran — MASYARAKAT UMUM", () => {
     expect((appendSubmission.mock.calls[0]![0] as Record<string, unknown>).saudaraAdalah).toBe(jahat.slice(0, 100));
   });
 
-  it("TC-API-13 pembatas laju: kiriman ke-6 dari IP sama dalam 10 menit → 429", async () => {
+  it("TC-API-13 pembatas laju: kiriman melebihi batas dari IP sama dalam 10 menit → 429", async () => {
     const ip = { "content-type": "application/json", "x-forwarded-for": "10.200.0.1" };
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    const batas = RULES.submit.limit;
+    for (let i = 0; i <= batas; i++) {
       const r = await postSaran(new Request("http://localhost/api/saran", { method: "POST", headers: ip, body: JSON.stringify(saranDasar) }));
       statuses.push(r.status);
     }
-    expect(statuses.slice(0, 5).every((s) => s === 200)).toBe(true);
-    expect(statuses[5]).toBe(429);
+    expect(statuses.slice(0, batas).every((s) => s === 200)).toBe(true);
+    expect(statuses[batas]).toBe(429);
   });
 });
 

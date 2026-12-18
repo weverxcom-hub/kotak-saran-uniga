@@ -130,8 +130,8 @@ for (const id of ["..%2F..%2Fetc%2Fpasswd", "'%20OR%201%3D1--", "%3Cscript%3Eale
 // K10 pembatas laju kiriman (in-memory per instance: informatif)
 {
   const st = [];
-  for (let i = 0; i < 7; i++) st.push((await req("/api/saran", json(kirimSah))).s);
-  tc("K10 rate limit", "≥1 dari 7 kiriman beruntun ditolak 429 (per instance; informatif)", st.includes(429), st.join(","));
+  for (let i = 0; i < 22; i++) st.push((await req("/api/saran", json(kirimSah))).s);
+  tc("K10 rate limit", "≥1 dari 22 kiriman beruntun ditolak 429 (batas 20/10 menit per instance; informatif)", st.includes(429), st.join(","));
 }
 
 if (process.env.UJI_OUT) fs.writeFileSync(process.env.UJI_OUT, JSON.stringify(hasil, null, 2));

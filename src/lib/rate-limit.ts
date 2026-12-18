@@ -24,7 +24,10 @@ export type RateLimitRule = {
 };
 
 export const RULES = {
-  submit: { name: "submit", limit: 5, windowMs: 10 * 60_000 },
+  // 20 (bukan 5): pengirim di balik satu IP bersama (Wi-Fi kampus, loket
+  // PMB) tidak boleh saling menahan saat sosialisasi. Captcha Turnstile
+  // tetap penahan spam utama.
+  submit: { name: "submit", limit: 20, windowMs: 10 * 60_000 },
   lacak: { name: "lacak", limit: 30, windowMs: 10 * 60_000 },
   login: { name: "login", limit: 5, windowMs: 15 * 60_000 },
 } satisfies Record<string, RateLimitRule>;
