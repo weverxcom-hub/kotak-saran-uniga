@@ -213,7 +213,7 @@ for i, (g, t) in enumerate(langkah):
     iw, ih = Image.open(GB / g).size
     h = min(4.0, 2.75 * ih / iw)
     gambar(s, g, x + 0.05, 2.35, h=h)
-teks(s, 0.6, 6.55, 12, 0.4, "Captcha dan batas 5 kiriman per 10 menit mencegah spam tanpa meminta pengirim membuat akun.",
+teks(s, 0.6, 6.55, 12, 0.4, "Captcha dan batas 20 kiriman per 10 menit mencegah spam tanpa meminta pengirim membuat akun.",
      ukuran=13, miring=True, warna=ABU)
 kaki(s, no)
 
