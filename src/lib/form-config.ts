@@ -24,6 +24,15 @@ export function isPeranEksternal(role: string): boolean {
   return (ROLE_EKSTERNAL as readonly string[]).includes(role);
 }
 
+/**
+ * NIM/NIDN/NIP hanya relevan untuk warga kampus. Pihak luar tidak punya,
+ * jadi isian itu dibuang di server juga (bukan hanya disembunyikan di UI)
+ * agar tidak ada data identitas yang tidak perlu tersimpan.
+ */
+export function nimUntukPeran(role: string, nim: string): string {
+  return isPeranEksternal(role) ? "" : nim;
+}
+
 /** Kunci terjemahan deskripsi peran (namespace saranForm). */
 export const ROLE_DESCR_KEY: Record<Role, string> = {
   DOSEN: "roleDosenDescr",

@@ -4,6 +4,7 @@ import {
   type WhistleblowerPayload,
 } from "@/lib/whistleblower-config";
 import { appendWhistleblowerReport, SheetsConfigError } from "@/lib/sheets";
+import { nimUntukPeran } from "@/lib/form-config";
 import { isHoneypotFilled, rateLimited, serverError } from "@/lib/api-response";
 import { clientIp, RULES } from "@/lib/rate-limit";
 import { verifikasiTurnstile } from "@/lib/turnstile";
@@ -94,7 +95,7 @@ async function validate(
     return { error: "Detail pelaporan maksimal 5000 karakter." };
 
   const nama = isString(body.nama) ? body.nama.trim() : "";
-  const nim = isString(body.nim) ? body.nim.trim() : "";
+  const nim = nimUntukPeran(saudaraAdalah, isString(body.nim) ? body.nim.trim() : "");
   const kontak = isString(body.kontak) ? body.kontak.trim() : "";
   const kronologi = isString(body.kronologi) ? body.kronologi.trim() : "";
   const pihakTerlibat = isString(body.pihakTerlibat)

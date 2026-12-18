@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { ROLE_OPTIONS, type SuggestionPayload } from "@/lib/form-config";
+import { ROLE_OPTIONS, nimUntukPeran, type SuggestionPayload } from "@/lib/form-config";
 import { appendSubmission, SheetsConfigError } from "@/lib/sheets";
 import { isHoneypotFilled, rateLimited, serverError } from "@/lib/api-response";
 import { clientIp, RULES } from "@/lib/rate-limit";
@@ -80,7 +80,7 @@ async function validate(
   }
 
   const nama = isString(body.nama) ? body.nama.trim() : "";
-  const nim = isString(body.nim) ? body.nim.trim() : "";
+  const nim = nimUntukPeran(saudaraAdalah, isString(body.nim) ? body.nim.trim() : "");
   const kronologi = isString(body.kronologi) ? body.kronologi.trim() : "";
   const kontak = isString(body.kontak) ? body.kontak.trim() : "";
 
