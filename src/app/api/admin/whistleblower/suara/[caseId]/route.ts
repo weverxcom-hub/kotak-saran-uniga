@@ -14,13 +14,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Suara verifikator WB untuk satu laporan (lihat rute saran untuk aturan). */
-export async function POST(req: Request, { params }: { params: { caseId: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ caseId: string }> }) {
   const akses = await aksesSekarang().catch(() => null);
   if (!akses) return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   if (!akses.dalamPanelWb) {
     return NextResponse.json({ error: "Anda bukan anggota panel verifikator WB." }, { status: 403 });
   }
-  const caseId = decodeURIComponent(params.caseId ?? "").trim().toUpperCase();
+  const caseId = decodeURIComponent((await props.params).caseId ?? "").trim().toUpperCase();
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

@@ -32,7 +32,7 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /** Baca locale aktif dari cookie. Fallback ke default kalau invalid/missing. */
-export function getLocaleFromCookies(): Locale {
-  const c = cookies().get(LOCALE_COOKIE)?.value;
+export async function getLocaleFromCookies(): Promise<Locale> {
+  const c = (await cookies()).get(LOCALE_COOKIE)?.value;
   return isLocale(c) ? c : DEFAULT_LOCALE;
 }

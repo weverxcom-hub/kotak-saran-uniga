@@ -12,13 +12,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** Status & catatan tindak lanjut — admin/pimpinan, hanya masukan terverifikasi. */
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
   const akses = await aksesSekarang().catch(() => null);
   if (!akses) return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   if (!akses.admin && !akses.pimpinan) {
     return NextResponse.json({ error: "Hanya pimpinan/admin yang mengisi tindak lanjut." }, { status: 403 });
   }
-  const id = decodeURIComponent(params.id ?? "").trim().toUpperCase();
+  const id = decodeURIComponent((await props.params).id ?? "").trim().toUpperCase();
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

@@ -12,7 +12,7 @@ import { getLocaleFromCookies } from "./locale";
  * dikirim ke client.
  */
 export default getRequestConfig(async () => {
-  const locale = getLocaleFromCookies();
+  const locale = await getLocaleFromCookies();
   const messages = (await import(`../../messages/${locale}.json`)).default;
   return { locale, messages };
 });

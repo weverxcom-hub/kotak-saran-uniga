@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { LacakClient } from "@/components/lacak-client";
 import { SiteNav } from "@/components/site-nav";
@@ -14,13 +13,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function LacakPage({
+export default async function LacakPage({
   searchParams,
 }: {
-  searchParams?: { caseId?: string };
+  searchParams: Promise<{ caseId?: string }>;
 }) {
-  const initialCaseId = searchParams?.caseId?.trim() ?? "";
-  const t = useTranslations("lacak");
+  const initialCaseId = (await searchParams).caseId?.trim() ?? "";
+  const t = await getTranslations("lacak");
   return (
     <div className="flex min-h-screen flex-col">
       <SiteNav />

@@ -20,10 +20,9 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
-  // Optimizer gambar (/_next/image) dimatikan: satu-satunya gambar adalah logo
-  // 14 KB, dan Next 14 punya advisori kritis di Image Optimization API
-  // (GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw) yang tidak ditambal di seri 14.
-  // Hapus setelah upgrade Next (audit A7).
+  // Optimizer gambar (/_next/image) sengaja dimatikan: satu-satunya gambar
+  // adalah logo 14 KB, jadi endpoint itu hanya menambah permukaan serangan
+  // (riwayat: advisori kritis Image Optimization API di Next 14, Des 2026).
   images: { unoptimized: true },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
  */
 export async function PATCH(
   req: Request,
-  { params }: { params: { rowIndex: string } },
+  props: { params: Promise<{ rowIndex: string }> },
 ) {
   const akses = await aksesSekarang().catch(() => null);
   if (!akses) {
@@ -40,7 +40,7 @@ export async function PATCH(
     );
   }
 
-  const rowIndex = Number.parseInt(params.rowIndex ?? "", 10);
+  const rowIndex = Number.parseInt((await props.params).rowIndex ?? "", 10);
   if (!Number.isInteger(rowIndex) || rowIndex < 2) {
     return NextResponse.json(
       { error: "rowIndex tidak valid." },

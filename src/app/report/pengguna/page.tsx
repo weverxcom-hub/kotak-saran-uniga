@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Building2, Inbox, ShieldAlert } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -16,13 +16,13 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Kelola Pengguna" };
 
-export default function ReportPenggunaPage() {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
+export default async function ReportPenggunaPage() {
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!verifySessionToken(session)) {
     // Verifikator/pimpinan (bukan admin) dikembalikan ke rekap saran.
     redirect(readSessionEmail(session) ? "/report" : "/report/login?next=/report/pengguna");
   }
-  const t = useTranslations("adminCommon");
+  const t = await getTranslations("adminCommon");
   return (
     <div className="relative min-h-screen overflow-x-clip">
 

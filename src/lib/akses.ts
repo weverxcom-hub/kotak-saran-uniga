@@ -58,7 +58,7 @@ export async function aksesUntuk(email: string | null | undefined): Promise<Akse
 
 /** Akses dari cookie sesi saat ini (null = belum login / tidak berhak). */
 export async function aksesSekarang(): Promise<Akses | null> {
-  const token = cookies().get(SESSION_COOKIE_NAME)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   return aksesUntuk(readSessionEmail(token));
 }
 
