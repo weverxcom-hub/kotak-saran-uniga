@@ -104,7 +104,7 @@
     "stepMasukan": "Masukan",
     "stepTinjau": "Tinjau & kirim",
     "tentangTitle": "Beri tahu kami sedikit tentang Anda",
-    "tentangDescr": "Informasi ini membantu kami memilah masukan dari berbagai kelompok sivitas akademika.",
+    "tentangDescr": "Informasi ini membantu kami memilah masukan dari warga kampus maupun masyarakat umum. Siapa pun boleh menyampaikan masukan.",
     "saudaraAdalah": "Saudara adalah",
     "lainnya": "Lainnya",
     "lainnyaDescr": "Sebutkan peran Anda di kolom yang muncul",
@@ -167,8 +167,11 @@
     "errKirim": "Gagal mengirim. Silakan coba lagi sebentar.",
     "errMuatUnit": "Gagal memuat unit ({status}).",
     "roleDosenDescr": "Pengajar / akademisi tetap maupun tidak tetap.",
-    "roleMahasiswaDescr": "Pendaftar aktif jenjang sarjana, magister, atau doktoral.",
-    "roleTendikDescr": "Tenaga kependidikan & staf pendukung."
+    "roleMahasiswaDescr": "Mahasiswa aktif jenjang sarjana, magister, atau doktoral.",
+    "roleTendikDescr": "Tenaga kependidikan & staf pendukung.",
+    "roleUmumDescr": "Calon mahasiswa, orang tua/wali, alumni, mitra, atau warga.",
+    "unitLabelLuar": "Unit / program studi yang Anda maksud",
+    "unitHintLuar": "Pilih fakultas atau prodi yang berkaitan dengan masukan Anda. Jika menyangkut kampus secara umum (pendaftaran, keuangan, layanan umum) atau Anda tidak yakin, pilih REKTORAT & UNIT PUSAT."
   },
   "whistleblowerPage": {
     "badge": "Saluran resmi pelaporan pelanggaran",
@@ -237,7 +240,9 @@
       "Konflik Kepentingan": "Konflik Kepentingan",
       "Pelanggaran Tata Tertib Pegawai": "Pelanggaran Tata Tertib Pegawai",
       "Lainnya": "Lainnya"
-    }
+    },
+    "unitProdiLuar": "Unit / prodi yang berkaitan dengan laporan",
+    "unitHintLuar": "Pilih unit tempat kejadian. Jika tidak tahu, pilih REKTORAT & UNIT PUSAT."
   },
   "lacak": {
     "section": "Whistleblower · Tindak lanjut",

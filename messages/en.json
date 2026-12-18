@@ -104,7 +104,7 @@
     "stepMasukan": "Feedback",
     "stepTinjau": "Review & send",
     "tentangTitle": "Tell us a little about yourself",
-    "tentangDescr": "This information helps us sort feedback from different groups within the academic community.",
+    "tentangDescr": "This information helps us sort feedback from the campus community and the general public. Anyone may submit feedback.",
     "saudaraAdalah": "You are",
     "lainnya": "Other",
     "lainnyaDescr": "Specify your role in the field that appears",
@@ -168,7 +168,10 @@
     "errMuatUnit": "Failed to load units ({status}).",
     "roleDosenDescr": "Permanent or contract teaching staff / academics.",
     "roleMahasiswaDescr": "Active enrolled undergraduate, master, or doctoral students.",
-    "roleTendikDescr": "Education staff & support personnel."
+    "roleTendikDescr": "Education staff & support personnel.",
+    "roleUmumDescr": "Prospective students, parents/guardians, alumni, partners, or residents.",
+    "unitLabelLuar": "Unit / study program your feedback concerns",
+    "unitHintLuar": "Choose the faculty or study program related to your feedback. If it concerns the university in general (admission, finance, general services) or you are unsure, choose REKTORAT & UNIT PUSAT."
   },
   "whistleblowerPage": {
     "badge": "Official misconduct reporting channel",
@@ -237,7 +240,9 @@
       "Konflik Kepentingan": "Conflict of Interest",
       "Pelanggaran Tata Tertib Pegawai": "Staff Conduct Violation",
       "Lainnya": "Other"
-    }
+    },
+    "unitProdiLuar": "Unit / study program related to the report",
+    "unitHintLuar": "Choose the unit where it happened. If unsure, choose REKTORAT & UNIT PUSAT."
   },
   "lacak": {
     "section": "Whistleblower · Follow-up",

@@ -16,7 +16,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { ROLE_OPTIONS, type AnonimChoice } from "@/lib/form-config";
+import {
+  ROLE_OPTIONS,
+  isPeranEksternal,
+  type AnonimChoice,
+} from "@/lib/form-config";
 import {
   WHISTLEBLOWER_CATEGORIES,
   type WhistleblowerCategory,
@@ -136,6 +140,8 @@ export function WhistleblowerForm() {
     state.saudaraAdalah === "Other"
       ? state.saudaraOther.trim()
       : state.saudaraAdalah;
+  const eksternal = isPeranEksternal(state.saudaraAdalah);
+  const pihakLuar = eksternal || state.saudaraAdalah === "Other";
 
   const selectedGroup =
     units.kind === "ready"
@@ -181,7 +187,7 @@ export function WhistleblowerForm() {
         isAnonim: state.isAnonim,
         nama: state.isAnonim === "Tidak" ? state.nama.trim() : undefined,
         nim:
-          state.isAnonim === "Tidak"
+          state.isAnonim === "Tidak" && !eksternal
             ? state.nim.trim() || undefined
             : undefined,
         kontak:
@@ -286,8 +292,14 @@ export function WhistleblowerForm() {
 
           <div>
             <Label className="mb-2 block">
-              {t("unitProdi")} <span className="text-rose-600 dark:text-rose-300 dark:text-rose-300">*</span>
+              {pihakLuar ? t("unitProdiLuar") : t("unitProdi")}{" "}
+              <span className="text-rose-600 dark:text-rose-300">*</span>
             </Label>
+            {pihakLuar ? (
+              <p className="-mt-1 mb-2 text-xs text-muted-foreground">
+                {t("unitHintLuar")}
+              </p>
+            ) : null}
             {units.kind === "loading" ? (
               <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />{" "}
@@ -409,17 +421,19 @@ export function WhistleblowerForm() {
                 placeholder={t("namaPlaceholder")}
               />
             </div>
-            <div>
-              <Label htmlFor="wb-nim" className="mb-2 block">
-                {t("nim")}
-              </Label>
-              <Input
-                id="wb-nim"
-                value={state.nim}
-                onChange={(e) => update("nim", e.target.value)}
-                placeholder={t("nimPlaceholder")}
-              />
-            </div>
+            {eksternal ? null : (
+              <div>
+                <Label htmlFor="wb-nim" className="mb-2 block">
+                  {t("nim")}
+                </Label>
+                <Input
+                  id="wb-nim"
+                  value={state.nim}
+                  onChange={(e) => update("nim", e.target.value)}
+                  placeholder={t("nimPlaceholder")}
+                />
+              </div>
+            )}
             <div className="sm:col-span-2">
               <Label htmlFor="wb-kontak" className="mb-2 block">
                 {t("kontak")}

@@ -884,6 +884,8 @@ function RoleBadge({ role }: { role: string }) {
     DOSEN: "bg-primary/10 text-primary",
     MAHASISWA: "bg-accent/10 text-accent-ink",
     TENDIK: "bg-success/10 text-success",
+    // Pihak luar kampus.
+    "MASYARAKAT UMUM": "bg-amber-500/10 text-amber-800 dark:text-amber-200",
   };
   const cls = palette[role] ?? "bg-muted text-foreground";
   return (
