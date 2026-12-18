@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { CheckCircle2, Search, ShieldCheck } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
@@ -18,14 +17,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const dynamic = "force-dynamic";
 
-export default function WhistleblowerThankYouPage({
+export default async function WhistleblowerThankYouPage({
   searchParams,
 }: {
-  searchParams: { case?: string };
+  searchParams: Promise<{ case?: string }>;
 }) {
-  const t = useTranslations("terimakasih");
-  const tCommon = useTranslations("common");
-  const caseId = searchParams.case ?? t("unavailable");
+  const sp = await searchParams;
+  const t = await getTranslations("terimakasih");
+  const tCommon = await getTranslations("common");
+  const caseId = sp.case ?? t("unavailable");
   const isValidId = /^WB-\d{8}-[A-Z0-9]{4,8}$/.test(caseId);
   const lacakHref = isValidId
     ? `/lacak?caseId=${encodeURIComponent(caseId)}`

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * kosong. Idempoten: tidak akan duplikasi. Cocok untuk one-click setup pertama.
  */
 export async function POST() {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!verifySessionToken(session)) {
     return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   }

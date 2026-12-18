@@ -20,13 +20,13 @@ export const dynamic = "force-dynamic";
  * - Boleh mengubah suara selama masukan belum diputus.
  * - Begitu mayoritas tercapai, hasil dikunci di Sheet (kolom Q–R).
  */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
   const akses = await aksesSekarang().catch(() => null);
   if (!akses) return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   if (!akses.dalamPanel) {
     return NextResponse.json({ error: "Anda bukan anggota panel verifikator." }, { status: 403 });
   }
-  const id = decodeURIComponent(params.id ?? "").trim().toUpperCase();
+  const id = decodeURIComponent((await props.params).id ?? "").trim().toUpperCase();
   let body: Record<string, unknown> = {};
   try {
     body = (await req.json()) as Record<string, unknown>;

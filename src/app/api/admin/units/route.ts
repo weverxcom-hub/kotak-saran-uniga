@@ -15,8 +15,8 @@ function unauthorized() {
   return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
 }
 
-function requireAuth(): boolean {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
+async function requireAuth(): Promise<boolean> {
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(session);
 }
 
@@ -29,7 +29,7 @@ function isString(v: unknown): v is string {
  * Khusus admin /report/units.
  */
 export async function GET() {
-  if (!requireAuth()) return unauthorized();
+  if (!(await requireAuth())) return unauthorized();
   try {
     const units = await fetchAllUnits({ skipCache: true });
     return NextResponse.json({ units });
@@ -43,7 +43,7 @@ export async function GET() {
  * Body: { fakultas: string; prodi?: string; aktif?: boolean; urutan?: number; id?: string }
  */
 export async function POST(req: Request) {
-  if (!requireAuth()) return unauthorized();
+  if (!(await requireAuth())) return unauthorized();
   let body: unknown;
   try {
     body = await req.json();

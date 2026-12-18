@@ -13,16 +13,17 @@ function safeNext(raw: string | string[] | undefined): string {
   return value;
 }
 
-export default function ReportLoginPage({
+export default async function ReportLoginPage({
   searchParams,
 }: {
-  searchParams: { next?: string | string[] };
+  searchParams: Promise<{ next?: string | string[] }>;
 }) {
+  const sp = await searchParams;
   return (
     <LoginPanel
       googleClientId={googleLoginEnabled() ? googleClientId() : null}
       passwordEnabled={passwordLoginEnabled()}
-      next={safeNext(searchParams.next)}
+      next={safeNext(sp.next)}
     />
   );
 }

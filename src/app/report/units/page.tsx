@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { ArrowLeft, Building2, Inbox, ShieldAlert } from "lucide-react";
 import { BrandMark } from "@/components/brand-mark";
@@ -26,13 +25,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ReportUnitsPage() {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
+export default async function ReportUnitsPage() {
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   if (!verifySessionToken(session)) {
     // Verifikator/pimpinan (bukan admin) dikembalikan ke rekap saran.
     redirect(readSessionEmail(session) ? "/report" : "/report/login?next=/report/units");
   }
-  const t = useTranslations("adminCommon");
+  const t = await getTranslations("adminCommon");
   return (
     <div className="relative min-h-screen overflow-x-clip">
 

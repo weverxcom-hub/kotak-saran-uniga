@@ -18,12 +18,12 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(
   req: Request,
-  { params }: { params: { caseId: string } },
+  props: { params: Promise<{ caseId: string }> },
 ) {
   const limited = rateLimited(req, RULES.lacak);
   if (limited) return limited;
 
-  const raw = decodeURIComponent(params.caseId ?? "").trim();
+  const raw = decodeURIComponent((await props.params).caseId ?? "").trim();
   if (!raw) {
     return NextResponse.json(
       { error: "Case ID kosong." },

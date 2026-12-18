@@ -7,14 +7,14 @@ import { SheetsConfigError } from "@/lib/sheets";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type Params = { params: { rowIndex: string } };
+type Params = { params: Promise<{ rowIndex: string }> };
 
 function unauthorized() {
   return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
 }
 
-function requireAuth(): boolean {
-  const session = cookies().get(SESSION_COOKIE_NAME)?.value;
+async function requireAuth(): Promise<boolean> {
+  const session = (await cookies()).get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(session);
 }
 
@@ -32,8 +32,8 @@ function parseRowIndex(raw: string): number | null {
  * PUT /api/admin/units/[rowIndex] — update unit (semua field).
  */
 export async function PUT(req: Request, ctx: Params) {
-  if (!requireAuth()) return unauthorized();
-  const rowIndex = parseRowIndex(ctx.params.rowIndex);
+  if (!(await requireAuth())) return unauthorized();
+  const rowIndex = parseRowIndex((await ctx.params).rowIndex);
   if (rowIndex === null)
     return NextResponse.json(
       { error: "rowIndex tidak valid." },
@@ -74,8 +74,8 @@ export async function PUT(req: Request, ctx: Params) {
  * DELETE /api/admin/units/[rowIndex] — hapus baris permanen.
  */
 export async function DELETE(_req: Request, ctx: Params) {
-  if (!requireAuth()) return unauthorized();
-  const rowIndex = parseRowIndex(ctx.params.rowIndex);
+  if (!(await requireAuth())) return unauthorized();
+  const rowIndex = parseRowIndex((await ctx.params).rowIndex);
   if (rowIndex === null)
     return NextResponse.json(
       { error: "rowIndex tidak valid." },

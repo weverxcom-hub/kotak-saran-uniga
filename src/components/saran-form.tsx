@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle2, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -660,12 +661,12 @@ function SuccessScreen({
         <Button onClick={onReset} size="lg">
           {t("successKirimLain")}
         </Button>
-        <a
+        <Link
           href="/"
           className="inline-flex h-11 items-center justify-center rounded-md border border-input px-5 text-sm font-semibold text-foreground hover:bg-muted"
         >
           {tCommon("backToHome")}
-        </a>
+        </Link>
       </div>
     </div>
   );
