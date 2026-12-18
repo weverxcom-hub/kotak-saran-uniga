@@ -10,8 +10,12 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { OptionCard } from "@/components/option-card";
 import {
-  ROLE_OPTIONS,
+  ROLE_DESCR_KEY,
+  ROLE_EKSTERNAL,
+  ROLE_INTERNAL,
+  isPeranEksternal,
   type AnonimChoice,
+  type Role,
   type SuggestionPayload,
 } from "@/lib/form-config";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -23,15 +27,8 @@ function roleDescr(
   t: ReturnType<typeof useTranslations<"saranForm">>,
   role: string,
 ): string | undefined {
-  const key =
-    role === "DOSEN"
-      ? "roleDosenDescr"
-      : role === "MAHASISWA"
-      ? "roleMahasiswaDescr"
-      : role === "TENDIK"
-      ? "roleTendikDescr"
-      : null;
-  return key ? t(key) : undefined;
+  const key = ROLE_DESCR_KEY[role as Role];
+  return key ? t(key as Parameters<typeof t>[0]) : undefined;
 }
 
 type UnitGroup = {
@@ -169,7 +166,10 @@ export function SaranForm() {
       prodi: state.prodi || undefined,
       isAnonim: state.isAnonim || "Tidak",
       nama: state.isAnonim === "Tidak" ? state.nama.trim() : undefined,
-      nim: state.isAnonim === "Tidak" ? state.nim.trim() || undefined : undefined,
+      nim:
+        state.isAnonim === "Tidak" && !isPeranEksternal(finalRole)
+          ? state.nim.trim() || undefined
+          : undefined,
       masukan: state.masukan.trim(),
       kronologi: state.kronologi.trim() || undefined,
       kontak: state.kontak.trim() || undefined,
@@ -321,6 +321,8 @@ function StepTentangAnda({
   t: ReturnType<typeof useTranslations<"saranForm">>;
   tCommon: ReturnType<typeof useTranslations<"common">>;
 }) {
+  const pihakLuar =
+    isPeranEksternal(state.saudaraAdalah) || state.saudaraAdalah === "Other";
   return (
     <div className="space-y-6">
 
@@ -328,19 +330,29 @@ function StepTentangAnda({
         <Label className="mb-3 block">
           {t("saudaraAdalah")} <span className="text-destructive">*</span>
         </Label>
-        <div className="grid gap-2" role="radiogroup">
-          {ROLE_OPTIONS.map((role) => {
-            return (
-              <OptionCard
-                key={role}
-                label={role}
-                description={roleDescr(t, role)}
-                selected={state.saudaraAdalah === role}
-                onClick={() => update("saudaraAdalah", role)}
-              />
-            );
-          })}
-        </div>
+        {(
+          [
+            ["grupInternal", ROLE_INTERNAL],
+            ["grupEksternal", ROLE_EKSTERNAL],
+          ] as const
+        ).map(([judul, daftar]) => (
+          <div key={judul} className="mb-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {t(judul)}
+            </p>
+            <div className="grid gap-2" role="radiogroup">
+              {daftar.map((role) => (
+                <OptionCard
+                  key={role}
+                  label={role}
+                  description={roleDescr(t, role)}
+                  selected={state.saudaraAdalah === role}
+                  onClick={() => update("saudaraAdalah", role)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
         <div className="mt-2">
           <OptionCard
             size="sm"
@@ -363,9 +375,14 @@ function StepTentangAnda({
 
       <div>
         <Label className="mb-3 block">
-          {t("unitLabel")}{" "}
+          {pihakLuar ? t("unitLabelLuar") : t("unitLabel")}{" "}
           <span className="text-destructive">*</span>
         </Label>
+        {pihakLuar ? (
+          <p className="-mt-1 mb-3 text-xs text-muted-foreground">
+            {t("unitHintLuar")}
+          </p>
+        ) : null}
 
         {units.kind === "loading" ? (
           <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground">
@@ -510,6 +527,7 @@ function StepPrivasi({
                 autoComplete="name"
               />
             </div>
+            {isPeranEksternal(state.saudaraAdalah) ? null : (
             <div>
               <Label htmlFor="nim" className="mb-1.5 block">
                 {t("nimLabel")}{" "}
@@ -525,6 +543,7 @@ function StepPrivasi({
                 maxLength={50}
               />
             </div>
+            )}
           </div>
         </div>
       ) : null}
