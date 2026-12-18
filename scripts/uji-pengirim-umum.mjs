@@ -49,8 +49,13 @@ async function siapkanHalaman(ctx, tangkap) {
   const errKonsol = [];
   p.on("console", (m) => {
     // Turnstile (iframe Cloudflare) kadang menulis peringatan sendiri; abaikan.
-    if (m.type() === "error" && !/turnstile|challenges\.cloudflare|cdn-cgi|Private Access Token/i.test(m.text()))
-      errKonsol.push(m.text());
+    // Pesan dari iframe captcha Cloudflare (mis. trik anti-debug "%c%d") bukan
+    // galat aplikasi: saring menurut ASAL pesan, bukan hanya isinya.
+    const asal = m.location()?.url ?? "";
+    if (m.type() === "error" &&
+        !/challenges\.cloudflare|cdn-cgi/i.test(asal) &&
+        !/turnstile|challenges\.cloudflare|cdn-cgi|Private Access Token/i.test(m.text()))
+      errKonsol.push(`${m.text()} @ ${asal}`);
   });
   p.on("pageerror", (e) => errKonsol.push(String(e)));
   if (!PRODUKSI) {
