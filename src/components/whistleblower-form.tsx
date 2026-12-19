@@ -23,6 +23,7 @@ import {
 } from "@/lib/form-config";
 import {
   WHISTLEBLOWER_CATEGORIES,
+  isKategoriSatgas,
   type WhistleblowerCategory,
 } from "@/lib/whistleblower-config";
 import { cn } from "@/lib/utils";
@@ -473,6 +474,11 @@ export function WhistleblowerForm() {
               </option>
             ))}
           </Select>
+          {isKategoriSatgas(state.kategori) ? (
+            <p className="mt-2 rounded-lg border border-violet-300/60 bg-violet-50/70 px-3 py-2 text-xs text-violet-950 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-100">
+              {t("kategoriSatgas")}
+            </p>
+          ) : null}
         </div>
 
         <div>

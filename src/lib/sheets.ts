@@ -901,6 +901,8 @@ export type WhistleblowerRow = {
   waktuVerifikasi: string;
   /** Diisi rute API untuk verifikator/admin. */
   verifikasi?: HitungVerifikasi;
+  /** Kategori Satgas PPKPT: ditangani Satgas, tanpa voting. */
+  satgas?: boolean;
 };
 
 export type WhistleblowerStats = {

@@ -17,6 +17,8 @@ export type AksesInfo = {
   dalamPanel: boolean;
   pimpinan: boolean;
   panel: string[];
+  /** Boleh menangani laporan kategori Satgas PPKPT (hanya panel WB). */
+  satgas?: boolean;
 };
 
 type SaveState = { kind: "idle" } | { kind: "saving" } | { kind: "error"; message: string };

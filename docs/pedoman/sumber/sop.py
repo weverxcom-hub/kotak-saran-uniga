@@ -12,7 +12,7 @@ from gaya import (AKAR, ABU, LOGO, NAVY, dokumen, isi, jangan_pecah, kepala_kaki
                   lebar_kolom, para, pindah_halaman, shading, ulang_judul)
 
 d = dokumen(landscape=True)
-kepala_kaki(d, "SOP Suara UNIGA Malang · v1.0 (draf untuk pengesahan)")
+kepala_kaki(d, "SOP Suara UNIGA Malang · v1.1 (draf untuk pengesahan)")
 LEBAR = 25.3
 PUTIH = RGBColor(0xFF, 0xFF, 0xFF)
 
@@ -41,7 +41,7 @@ para(d, "Universitas Gajayana Malang", ukuran=13, warna=NAVY, rata="tengah", ses
 t = d.add_table(rows=3, cols=2); t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
 for i, (a, b) in enumerate([("SOP-01", "Penanganan Saran & Kritik"),
                             ("SOP-02", "Penanganan Laporan Pelanggaran (Whistleblower)"),
-                            ("Pasangan", "Buku Pedoman Penggunaan Suara UNIGA Malang v1.0")]):
+                            ("Pasangan", "Buku Pedoman Penggunaan Suara UNIGA Malang v1.1")]):
     sel(t.rows[i].cells[0], a, ukuran=11, tebal=True, isi_warna="E8EBF5")
     sel(t.rows[i].cells[1], b, ukuran=11)
 lebar_kolom(t, [3.5, 12.5])
@@ -128,7 +128,7 @@ def alur(judul_aktor, langkah):
         sel(r.cells[m + 1], wkt, ukuran=8.5)
         sel(r.cells[m + 2], out, ukuran=8.5)
         sel(r.cells[m + 3], ket, ukuran=8.5)
-    lebar_aktor = 1.75
+    lebar_aktor = 1.75 if na <= 5 else 1.45
     lebar_kolom(t, [0.9, 5.9] + [lebar_aktor] * na + [2.6, 2.1, 2.4, LEBAR - 0.9 - 5.9 - lebar_aktor * na - 7.1])
 
 
@@ -201,7 +201,7 @@ identitas(
         "[[Statuta, kode etik dosen/pegawai/mahasiswa UNIGA Malang]].",
         "[[SK Rektor tentang Pengelola Layanan Suara UNIGA Malang dan Satgas PPKPT]]."],
     ["Verifikator WB: unsur [[SPI / Komisi Etik]], berintegritas, memahami kerahasiaan dan perlindungan pelapor.",
-     "Penanganan kekerasan: Satgas PPKPT sesuai Permendikbudristek 55/2024.",
+     "Satgas PPKPT (akun satgas-ppkpt): satu-satunya yang membuka laporan kekerasan/pelecehan seksual.",
      "Pimpinan: berwenang memerintahkan pemeriksaan dan menjatuhkan keputusan."],
     ["SOP-01 Penanganan Saran & Kritik.", "[[SOP Satgas PPKPT]].", "[[SOP pemeriksaan SPI / Komisi Etik]].",
      "Buku Pedoman Penggunaan Suara UNIGA Malang."],
@@ -210,44 +210,51 @@ identitas(
     ["Identitas pelapor, isi laporan, dan bukti **dilarang** disebarkan; kebocoran dapat membahayakan pelapor.",
      "Laporan adalah dugaan; terlapor berhak memberi klarifikasi sebelum ada keputusan.",
      "Catatan publik terlihat oleh pemegang Case ID: tanpa nama/rincian. Laporan tentang verifikator atau "
-     "pimpinan mengikuti jalur eskalasi (langkah 4 dan 7)."],
+     "pimpinan mengikuti jalur eskalasi (langkah 5 dan 9)."],
     ["Laporan, Case ID, suara verifikator, status, dan catatan publik tercatat otomatis di Sheet.",
      "Berkas pemeriksaan disimpan oleh unit berwenang dengan akses terbatas.",
      "Rekap bulanan ke pimpinan tanpa identitas pelapor."],
 )
 pindah_halaman(d)
 para(d, "Bagan alir SOP-02  Penanganan Laporan Pelanggaran (Whistleblower)", tebal=True, ukuran=12, warna=NAVY)
-A2 = ["Pelapor", "Sistem", "Admin", "Verifi­kator WB", "Pimpinan / Unit"]
+A2 = ["Pelapor", "Sistem", "Admin", "Verifi­kator WB", "Pim­pinan / Unit", "Satgas PPKPT"]
 alur(A2, [
     ("Mengisi laporan (kategori, detail, kronologi), menyetujui pernyataan, mengirim, dan menyimpan Case ID. "
      "Bukti berkas dikirim menyusul ke email resmi dengan Case ID.", 0, MULAI,
      "Formulir lengkap, captcha", "10–20 menit", "Case ID", "Lanjut ke 2"),
     ("Menyimpan laporan dengan status Diterima, membuat Case ID, mengirim notifikasi ke pengelola.", 1, PROSES,
      "—", "Seketika; notifikasi ≤ 10 menit", "Data tersimpan", "Otomatis"),
-    ("Memeriksa laporan baru. Kategori kekerasan/pelecehan seksual atau ada bahaya langsung: segera diteruskan "
-     "ke Satgas PPKPT tanpa menunggu langkah 4.", 2, PROSES,
-     "Daftar laporan baru", "Setiap hari kerja; kekerasan ≤ 1 hari kerja", "Laporan siap dinilai",
+    ("Apakah kategori laporan Kekerasan/Pelecehan Seksual?", 1, PUTUS, "Kategori laporan", "Seketika",
+     "Jalur penanganan", "Ya → 4; Tidak → 5 (otomatis)"),
+    ("Membuka laporan di panel (hanya akun Satgas, tanpa voting), menangani sesuai [[SOP Satgas PPKPT]] "
+     "(pendampingan, perlindungan, pemeriksaan), lalu memperbarui status dan catatan publik tanpa nama/rincian.",
+     5, PROSES, "Akun satgas-ppkpt, laporan, bukti", "Dibuka ≤ 1 hari kerja; catatan publik ≤ 14 hari",
+     "Status di halaman Lacak", "Belum ada Satgas terdaftar → admin yang membuka & meneruskan. Lanjut ke 13"),
+    ("Memeriksa laporan baru kategori lain. Bila ada bahaya langsung, segera diteruskan ke pejabat berwenang "
+     "tanpa menunggu langkah 6.", 2, PROSES,
+     "Daftar laporan baru", "Setiap hari kerja", "Laporan siap dinilai",
      "Bukti email dicocokkan dengan Case ID"),
     ("Menilai kelayakan (dalam lingkup, cukup informasi untuk ditelusuri): Layak / Tidak layak / Abstain dengan "
      "alasan.", 3, PROSES, "Isi laporan, bukti", "≤ 3 hari kerja (usulan)", "Suara verifikator",
      "Bila laporan menyangkut dirinya → Abstain"),
     ("Apakah suara mayoritas sudah tercapai?", 1, PUTUS, "Suara panel", "Seketika",
-     "Terverifikasi / Ditolak", "Ya-Terverifikasi → 7; Ya-Ditolak → 6; Belum → 4"),
+     "Terverifikasi / Ditolak", "Ya-Terverifikasi → 9; Ya-Ditolak → 8; Belum → 6"),
     ("Mengubah status menjadi Ditolak atau Tidak relevan dan menulis catatan publik berisi alasan umum.", 4, MULAI,
      "Alasan panel", "≤ 2 hari kerja", "Catatan publik", "Selesai"),
-    ("Menetapkan penanganan sesuai kategori: kekerasan → Satgas PPKPT; korupsi/gratifikasi → [[SPI]]; "
-     "kecurangan akademik → [[Komisi Etik/Senat]]; tata tertib pegawai → [[unit SDM]]. Bila menyangkut "
-     "pimpinan, eskalasi ke [[pejabat di atasnya / Yayasan]]. Status → Sedang ditindaklanjuti.", 4, PROSES,
-     "Laporan terverifikasi", "≤ 5 hari kerja (usulan)", "Penugasan pemeriksaan", "Lanjut ke 8"),
+    ("Menetapkan penanganan sesuai kategori: korupsi/gratifikasi → [[SPI]]; kecurangan akademik → "
+     "[[Komisi Etik/Senat]]; tata tertib pegawai → [[unit SDM]]. Bila menyangkut pimpinan, eskalasi ke "
+     "[[pejabat di atasnya / Yayasan]]. Status → Sedang ditindaklanjuti.", 4, PROSES,
+     "Laporan terverifikasi", "≤ 5 hari kerja (usulan)", "Penugasan pemeriksaan", "Lanjut ke 10"),
     ("Melakukan pemeriksaan/klarifikasi kepada pihak terkait dengan menjaga identitas pelapor; memberi "
      "perlindungan atau pemulihan bila perlu.", 4, PROSES, "Surat tugas, bukti",
      "Sesuai peraturan unit berwenang", "Berita acara / laporan hasil", "Catatan publik diperbarui ≤ 14 hari"),
     ("Menetapkan keputusan (sanksi, pemulihan, atau tidak terbukti) sesuai peraturan yang berlaku.", 4, PUTUS,
-     "Laporan hasil pemeriksaan", "Sesuai peraturan", "Keputusan", "Lanjut ke 10"),
+     "Laporan hasil pemeriksaan", "Sesuai peraturan", "Keputusan", "Lanjut ke 12"),
     ("Mengubah status menjadi Selesai dengan catatan publik ringkas tanpa nama dan rincian pemeriksaan.", 2, PROSES,
      "Keputusan", "≤ 2 hari kerja", "Status akhir di halaman Lacak", "Admin atau pimpinan"),
-    ("Menyusun rekap bulanan tanpa identitas (jumlah per kategori, status, lama penanganan) untuk pimpinan.",
-     2, MULAI, "Data panel", "Minggu pertama tiap bulan", "Laporan rekap", "Selesai"),
+    ("Menyusun rekap bulanan tanpa identitas (jumlah per kategori, status, lama penanganan; laporan Satgas "
+     "hanya jumlah) untuk pimpinan.", 2, MULAI, "Data panel", "Minggu pertama tiap bulan", "Laporan rekap",
+     "Selesai"),
 ])
 
 para(d, sebelum=10)

@@ -31,7 +31,11 @@ export const KONDISI = [
 ] as const;
 export type Kondisi = (typeof KONDISI)[number];
 
-export const PERAN = ["verifikator-saran", "verifikator-wb", "pimpinan"] as const;
+/**
+ * satgas-ppkpt: Satgas Pencegahan & Penanganan Kekerasan. Satu-satunya peran
+ * yang membuka laporan WB kategori kekerasan/pelecehan seksual (tanpa voting).
+ */
+export const PERAN = ["verifikator-saran", "verifikator-wb", "pimpinan", "satgas-ppkpt"] as const;
 export type Peran = (typeof PERAN)[number];
 
 export function isTindakLanjutStatus(v: unknown): v is TindakLanjutStatus {

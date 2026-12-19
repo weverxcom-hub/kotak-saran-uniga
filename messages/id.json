@@ -211,6 +211,7 @@
     "kontak": "Kontak (email / WA)",
     "kontakPlaceholder": "opsional, untuk klarifikasi lanjutan",
     "kategori": "Kategori pelanggaran",
+    "kategoriSatgas": "Laporan kategori ini langsung diteruskan hanya kepada Satgas Pencegahan dan Penanganan Kekerasan (PPKPT) kampus. Verifikator lain dan pimpinan tidak dapat membacanya.",
     "selectKategori": "— Pilih kategori —",
     "pihakTerlibat": "Pihak yang terlibat",
     "pihakPlaceholder": "Nama / inisial / jabatan (opsional)",

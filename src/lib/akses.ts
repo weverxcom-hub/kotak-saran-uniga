@@ -11,6 +11,9 @@ import { panelVerifikator } from "@/lib/saran-config";
  * - verifikator : menilai masukan saran (Layak/Tidak layak/Abstain).
  * - pimpinan    : hanya melihat masukan TERVERIFIKASI & mengisi tindak
  *                 lanjut; masukan ditolak hanya jumlah + alasannya.
+ * - satgas      : satu-satunya yang membuka laporan WB kategori kekerasan/
+ *                 pelecehan seksual. Selama belum ada satgas, admin yang
+ *                 menanganinya supaya laporan tidak terlantar.
  */
 export type Akses = {
   email: string;
@@ -24,6 +27,10 @@ export type Akses = {
   /** Panel verifikasi WHISTLEBLOWER (peran terpisah, orangnya boleh sama). */
   panelWb: string[];
   dalamPanelWb: boolean;
+  /** Pemegang peran satgas-ppkpt. */
+  satgas: boolean;
+  /** Sudah ada minimal satu satgas terdaftar. */
+  satgasAda: boolean;
 };
 
 export async function aksesUntuk(email: string | null | undefined): Promise<Akses | null> {
@@ -41,7 +48,9 @@ export async function aksesUntuk(email: string | null | undefined): Promise<Akse
   const verifikator = verifikatorList.includes(e);
   const wbList = pengguna.filter((p) => p.peran === "verifikator-wb").map((p) => p.email);
   const pimpinan = pengguna.some((p) => p.peran === "pimpinan" && p.email === e);
-  if (!admin && !verifikator && !pimpinan && !wbList.includes(e)) return null;
+  const satgasList = pengguna.filter((p) => p.peran === "satgas-ppkpt").map((p) => p.email);
+  const satgas = satgasList.includes(e);
+  if (!admin && !verifikator && !pimpinan && !satgas && !wbList.includes(e)) return null;
   const panel = panelVerifikator(verifikatorList, adminEmails());
   const panelWb = panelVerifikator(wbList, adminEmails());
   return {
@@ -53,6 +62,8 @@ export async function aksesUntuk(email: string | null | undefined): Promise<Akse
     dalamPanel: panel.includes(e),
     panelWb,
     dalamPanelWb: panelWb.includes(e),
+    satgas,
+    satgasAda: satgasList.length > 0,
   };
 }
 
@@ -72,5 +83,9 @@ export function bolehSaran(a: Akses): boolean {
   return a.admin || a.dalamPanel || a.pimpinan;
 }
 export function bolehWb(a: Akses): boolean {
-  return a.admin || a.dalamPanelWb || a.pimpinan;
+  return a.admin || a.dalamPanelWb || a.pimpinan || a.satgas;
+}
+/** Boleh membuka & menangani laporan kategori Satgas (kekerasan seksual). */
+export function bolehLihatSatgas(a: Pick<Akses, "admin" | "satgas" | "satgasAda">): boolean {
+  return a.satgas || (a.admin && !a.satgasAda);
 }

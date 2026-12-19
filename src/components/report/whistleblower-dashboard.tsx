@@ -147,6 +147,7 @@ type LoadState =
       stats: WhistleblowerStats;
       tersembunyi: RingkasanTersembunyi | null;
       perHasil: Record<string, number>;
+      satgasTersembunyi: number | null;
       akses: AksesInfo;
     };
 
@@ -248,6 +249,7 @@ export function WhistleblowerDashboard() {
         stats: WhistleblowerStats;
         tersembunyi: RingkasanTersembunyi | null;
         perHasil: Record<string, number>;
+        satgasTersembunyi?: number | null;
         akses: AksesInfo;
       };
       setLoad({
@@ -258,6 +260,7 @@ export function WhistleblowerDashboard() {
         stats: data.stats,
         tersembunyi: data.tersembunyi,
         perHasil: data.perHasil ?? {},
+        satgasTersembunyi: data.satgasTersembunyi ?? null,
         akses: data.akses,
       });
     } catch (err) {
@@ -392,6 +395,21 @@ export function WhistleblowerDashboard() {
             </details>
           ) : null}
         </section>
+      ) : null}
+
+      {load.kind === "ready" && load.satgasTersembunyi ? (
+        <p className="rounded-xl border border-violet-300/50 bg-violet-50/60 px-4 py-3 text-xs text-violet-950 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-100">
+          {load.satgasTersembunyi} laporan kategori Kekerasan/Pelecehan Seksual ditangani langsung oleh Satgas PPKPT
+          dan tidak ditampilkan di sini.
+        </p>
+      ) : null}
+
+      {load.kind === "ready" && load.akses.satgas && load.rows.some((r) => r.satgas) ? (
+        <p className="rounded-xl border border-violet-300/50 bg-violet-50/60 px-4 py-3 text-xs text-violet-950 dark:border-violet-500/30 dark:bg-violet-500/10 dark:text-violet-100">
+          Laporan bertanda &ldquo;Ditangani Satgas PPKPT&rdquo; hanya terbuka untuk Anda
+          {load.akses.admin ? " (admin menangani selama belum ada Satgas terdaftar)" : ""}. Tidak perlu voting:
+          langsung perbarui status dan catatan publiknya. Jaga kerahasiaan identitas pelapor.
+        </p>
       ) : null}
 
       {load.kind === "ready" && load.akses.dalamPanel ? (
@@ -690,9 +708,15 @@ export function WhistleblowerDashboard() {
                         <span className="rounded-md bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-800 dark:bg-rose-500/20 dark:text-rose-200">
                           {r.caseId}
                         </span>
-                        <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold", HASIL_VISUAL[r.hasil].cls)}>
-                          {HASIL_VISUAL[r.hasil].label}
-                        </span>
+                        {r.satgas ? (
+                          <span className="rounded-md bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800 dark:bg-violet-500/20 dark:text-violet-200">
+                            Ditangani Satgas PPKPT
+                          </span>
+                        ) : (
+                          <span className={cn("rounded-md px-2 py-0.5 text-xs font-semibold", HASIL_VISUAL[r.hasil].cls)}>
+                            {HASIL_VISUAL[r.hasil].label}
+                          </span>
+                        )}
                         <span
                           className={cn(
                             "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold",
@@ -743,7 +767,7 @@ export function WhistleblowerDashboard() {
 
                   {isOpen ? (
                     <div className="border-t border-border bg-background/40 p-4 text-sm">
-                      {r.verifikasi && (load.akses.admin || load.akses.dalamPanel) ? (
+                      {!r.satgas && r.verifikasi && (load.akses.admin || load.akses.dalamPanel) ? (
                         <div className="mb-4">
                           <VerifikasiPanel
                             endpoint={`/api/admin/whistleblower/suara/${encodeURIComponent(r.caseId)}`}
@@ -756,7 +780,9 @@ export function WhistleblowerDashboard() {
                           />
                         </div>
                       ) : null}
-                      {r.hasil === "Terverifikasi" && (load.akses.admin || load.akses.pimpinan) ? (
+                      {(r.satgas
+                        ? load.akses.satgas
+                        : r.hasil === "Terverifikasi" && (load.akses.admin || load.akses.pimpinan)) ? (
                         <StatusEditor row={r} onUpdated={applyRowUpdate} />
                       ) : null}
                       <dl className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -772,7 +798,7 @@ export function WhistleblowerDashboard() {
                         />
                         <Field label={t("dPeran")} value={r.saudaraAdalah || "—"} />
                         <Field label={t("dUnit")} value={r.unitKerja || "—"} />
-                        {!isAnon && load.tersembunyi ? (
+                        {!isAnon && load.tersembunyi && !r.satgas ? (
                           <Field label={t("dNama")} value="Dirahasiakan (hanya tim verifikator)" span />
                         ) : !isAnon ? (
                           <>

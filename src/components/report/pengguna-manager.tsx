@@ -25,6 +25,10 @@ const PERAN_LABEL: Record<Peran, { judul: string; info: string }> = {
     judul: "Pimpinan",
     info: "Hanya melihat masukan yang sudah terverifikasi dan mengisi tindak lanjutnya. Masukan yang ditolak hanya terlihat jumlah & alasannya.",
   },
+  "satgas-ppkpt": {
+    judul: "Satgas PPKPT",
+    info: "Satu-satunya yang membuka laporan WB kategori Kekerasan/Pelecehan Seksual (lengkap dengan identitas), tanpa voting, dan memperbarui statusnya. Verifikator WB dan pimpinan hanya melihat jumlahnya. Selama belum ada Satgas, admin yang menangani.",
+  },
 };
 
 export function PenggunaManager() {
@@ -89,6 +93,7 @@ export function PenggunaManager() {
 
   const verifikator = (rows ?? []).filter((r) => r.peran === "verifikator-saran");
   const verifikatorWb = (rows ?? []).filter((r) => r.peran === "verifikator-wb");
+  const satgas = (rows ?? []).filter((r) => r.peran === "satgas-ppkpt");
   const ket = (n: number, nama: string) =>
     n >= 3
       ? `${nama}: ${n} verifikator, diputus mayoritas (${Math.floor(n / 2) + 1} suara searah).`
@@ -158,6 +163,11 @@ export function PenggunaManager() {
         <h2 className="mb-3 text-sm font-semibold text-foreground">Panel verifikator saat ini</h2>
         <p className="text-sm text-foreground">{ket(verifikator.length, "Kotak Saran")}</p>
         <p className="mt-1 text-sm text-foreground">{ket(verifikatorWb.length, "Whistleblower")}</p>
+        <p className="mt-1 text-sm text-foreground">
+          {satgas.length > 0
+            ? `Satgas PPKPT: ${satgas.length} orang. Laporan kekerasan/pelecehan seksual hanya terbuka untuk mereka.`
+            : "Satgas PPKPT: belum ada, jadi laporan kekerasan/pelecehan seksual ditangani admin."}
+        </p>
       </section>
 
       <section className="rounded-2xl border border-border bg-card">

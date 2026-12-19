@@ -211,6 +211,7 @@
     "kontak": "Contact (email / WhatsApp)",
     "kontakPlaceholder": "optional, for further clarification",
     "kategori": "Misconduct category",
+    "kategoriSatgas": "Reports in this category go only to the campus Violence Prevention and Response Task Force (Satgas PPKPT). Other verifiers and university leaders cannot read them.",
     "selectKategori": "— Select category —",
     "pihakTerlibat": "Parties involved",
     "pihakPlaceholder": "Name / initials / position (optional)",

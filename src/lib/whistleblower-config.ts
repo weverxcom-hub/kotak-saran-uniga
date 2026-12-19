@@ -23,6 +23,16 @@ export const WHISTLEBLOWER_CATEGORIES = [
 export type WhistleblowerCategory = (typeof WHISTLEBLOWER_CATEGORIES)[number];
 
 /**
+ * Kategori yang langsung ditangani Satgas PPKPT (Permendikbudristek 55/2024):
+ * tidak masuk panel verifikator WB umum, tidak di-voting, dan tidak terlihat
+ * oleh pimpinan/verifikator lain (hanya jumlahnya).
+ */
+export const KATEGORI_SATGAS: WhistleblowerCategory = "Kekerasan/Pelecehan Seksual";
+export function isKategoriSatgas(kategori: string | undefined | null): boolean {
+  return (kategori ?? "").trim().toLowerCase() === KATEGORI_SATGAS.toLowerCase();
+}
+
+/**
  * Daftar status valid untuk laporan whistleblower. Diekspor dari modul
  * client-safe (tanpa dependensi googleapis) supaya bisa di-import oleh
  * komponen "use client" tanpa men-trigger bundling googleapis ke browser.

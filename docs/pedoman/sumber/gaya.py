@@ -273,6 +273,8 @@ def kotak(d, judul: str, baris: list[str], warna="FFF7E0", garis="A67C00", lebar
     for teks in baris:
         q = c.add_paragraph(); q.paragraph_format.space_after = Pt(2)
         isi(q, teks, ukuran=10)
+    # Kotak tidak boleh terbelah ke halaman berikutnya.
+    t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
     lebar_kolom(t, [lebar])
     d.add_paragraph().paragraph_format.space_after = Pt(2)
 

@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import {
   CaseNotFoundError,
+  fetchWhistleblowerReports,
   isWhistleblowerStatus,
+  setWbHasil,
   updateWhistleblowerStatus,
 } from "@/lib/sheets";
 import { serverError } from "@/lib/api-response";
-import { aksesSekarang } from "@/lib/akses";
-import { fetchWhistleblowerReports } from "@/lib/sheets";
+import { aksesSekarang, bolehLihatSatgas } from "@/lib/akses";
+import { isKategoriSatgas } from "@/lib/whistleblower-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,6 +23,9 @@ export const dynamic = "force-dynamic";
  *   identifier internal Sheets).
  * - Hanya admin yang sudah login (`SESSION_COOKIE_NAME` valid) yang
  *   boleh memanggil endpoint ini.
+ * - Kategori Satgas (kekerasan seksual): hanya satgas (atau admin selama
+ *   belum ada satgas), tanpa menunggu verifikasi. Kolom hasil ikut
+ *   disesuaikan (Terverifikasi / Ditolak) supaya pengingat berhenti.
  * - Body wajib berisi { status, catatanPublik }. Kedua field selalu
  *   ditulis sekaligus supaya server bisa juga update kolom O
  *   (statusUpdatedAt) dengan timestamp sekarang.
@@ -33,7 +38,7 @@ export async function PATCH(
   if (!akses) {
     return NextResponse.json({ error: "Tidak terotorisasi." }, { status: 401 });
   }
-  if (!akses.admin && !akses.pimpinan) {
+  if (!akses.admin && !akses.pimpinan && !akses.satgas) {
     return NextResponse.json(
       { error: "Hanya pimpinan/admin yang mengubah status tindak lanjut." },
       { status: 403 },
@@ -91,7 +96,26 @@ export async function PATCH(
     const target = (await fetchWhistleblowerReports()).find(
       (r) => r.caseId.toUpperCase() === caseId.toUpperCase(),
     );
-    if (!target || target.hasil !== "Terverifikasi") {
+    if (!target) {
+      return NextResponse.json(
+        { error: "Laporan tidak ditemukan lagi di spreadsheet. Muat ulang dashboard." },
+        { status: 409 },
+      );
+    }
+    const ks = isKategoriSatgas(target.kategori);
+    if (ks && !bolehLihatSatgas(akses)) {
+      return NextResponse.json(
+        { error: "Laporan kategori ini hanya ditangani Satgas PPKPT." },
+        { status: 403 },
+      );
+    }
+    if (!ks && !akses.admin && !akses.pimpinan) {
+      return NextResponse.json(
+        { error: "Hanya pimpinan/admin yang mengubah status tindak lanjut." },
+        { status: 403 },
+      );
+    }
+    if (!ks && target.hasil !== "Terverifikasi") {
       return NextResponse.json(
         { error: "Status hanya bisa diubah setelah laporan terverifikasi tim verifikator." },
         { status: 409 },
@@ -100,8 +124,12 @@ export async function PATCH(
     const result = await updateWhistleblowerStatus(rowIndex, {
       status,
       catatanPublik,
-      caseId: caseId || undefined,
+      caseId: target.caseId,
     });
+    if (ks) {
+      const hasil = status === "Ditolak / Tidak relevan" ? "Ditolak" : "Terverifikasi";
+      if (target.hasil !== hasil) await setWbHasil(target.caseId, hasil);
+    }
     return NextResponse.json({
       ok: true,
       rowIndex: result.rowIndex,
