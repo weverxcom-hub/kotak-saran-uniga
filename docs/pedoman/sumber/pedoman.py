@@ -12,7 +12,7 @@ from gaya import (AKAR, ABU, EMAS, LOGO, NAVY, butir, dokumen, gambar, gambar_be
 
 URL = "https://suara.unigamalang.ac.id"
 d = dokumen()
-kepala_kaki(d, "Buku Pedoman Penggunaan Suara UNIGA Malang · v1.0")
+kepala_kaki(d, "Buku Pedoman Penggunaan Suara UNIGA Malang · v1.1")
 H1 = lambda t: d.add_heading(t, level=1)
 H2 = lambda t: d.add_heading(t, level=2)
 H3 = lambda t: d.add_heading(t, level=3)
@@ -31,7 +31,7 @@ para(d, sebelum=60)
 para(d, URL, tebal=True, ukuran=12, rata="tengah", sesudah=40)
 para(d, "Berisi: cara pengisian untuk pengirim · panduan pengelola panel · tata kelola",
      ukuran=10, warna=ABU, rata="tengah", sesudah=2)
-para(d, "Versi 1.0 · Desember 2026", ukuran=10, warna=ABU, rata="tengah", sesudah=2)
+para(d, "Versi 1.1 · Desember 2026", ukuran=10, warna=ABU, rata="tengah", sesudah=2)
 para(d, "Disusun untuk: [[unit pengelola yang ditetapkan Rektor]]", ukuran=10, warna=ABU, rata="tengah")
 pindah_halaman(d)
 
@@ -41,6 +41,10 @@ tabel(d, ["Versi", "Tanggal", "Perubahan", "Penyusun / Pengesah"], [
     ["1.0", "19 Desember 2026",
      "Penyusunan awal. Mencakup pembaruan aplikasi Desember 2026: pengirim dari masyarakat umum "
      "(calon mahasiswa, orang tua/wali, alumni, mitra, warga) dan pembaruan keamanan.",
+     "[[nama penyusun]] / [[pengesah]]"],
+    ["1.1", "19 Desember 2026",
+     "Laporan kategori kekerasan/pelecehan seksual langsung ke peran Satgas PPKPT (tanpa voting); "
+     "pernyataan kerahasiaan dipertegas; berkas data dibatasi pada pengelola.",
      "[[nama penyusun]] / [[pengesah]]"],
 ], [1.5, 3.0, 8.4, 3.6])
 
@@ -103,13 +107,16 @@ tabel(d, ["Aspek", "Saran & Kritik", "Laporan Pelanggaran (Whistleblower)"], [
     ["Pengirim dapat memantau", "Tidak. Bila ingin dihubungi, cantumkan nomor HP/WA.",
      "Ya, di halaman Lacak: status dan catatan publik pengelola."],
     ["Diperiksa oleh", "Panel verifikator saran, lalu ditindaklanjuti pimpinan/unit.",
-     "Panel verifikator WB, lalu ditindaklanjuti pimpinan sesuai kewenangan."],
+     "Panel verifikator WB, lalu ditindaklanjuti pimpinan sesuai kewenangan. Khusus kekerasan/pelecehan "
+     "seksual: langsung Satgas PPKPT, tanpa panel."],
     ["Panjang isi", "Masukan 10–5.000 karakter.", "Detail laporan 30–5.000 karakter."],
 ], [3.2, 6.0, 7.3])
 
 H2("1.4 Prinsip")
-butir(d, "**Kerahasiaan.** Isi kiriman hanya dapat dibuka pengelola yang ditunjuk. Pada laporan pelanggaran, "
-         "pimpinan melihat isi laporan tanpa identitas pelapor.")
+butir(d, "**Kerahasiaan.** Di panel, isi kiriman hanya dapat dibuka pengelola yang ditunjuk. Pada laporan "
+         "pelanggaran, pimpinan melihat isi laporan tanpa identitas pelapor. Laporan kekerasan/pelecehan seksual "
+         "hanya dapat dibuka Satgas PPKPT. Pengelola sistem yang memegang berkas data secara teknis tetap dapat "
+         "membuka seluruh isi; karena itu jumlahnya dibatasi (lihat 3.11).")
 butir(d, "**Anonimitas.** Pengirim boleh tidak mencantumkan nama. Alamat IP tidak disimpan bersama kiriman.")
 butir(d, "**Itikad baik.** Pengirim menyatakan informasinya benar. Laporan palsu yang sengaja menyesatkan "
          "dapat dikenai sanksi etik atau hukum sesuai peraturan.")
@@ -207,7 +214,8 @@ gambar_berdampingan(d, ("w05-wb-kirim.png", "Pernyataan, captcha, dan Kirim Lapo
 H3("Kategori pelanggaran")
 tabel(d, ["Kategori", "Contoh"], [
     ["Korupsi / Gratifikasi", "Pungutan tidak resmi, penyalahgunaan anggaran, hadiah untuk memengaruhi keputusan."],
-    ["Kekerasan / Pelecehan Seksual", "Kekerasan fisik, psikis, perundungan, kekerasan seksual (termasuk daring)."],
+    ["Kekerasan / Pelecehan Seksual", "Kekerasan fisik, psikis, perundungan, kekerasan seksual (termasuk daring). "
+     "**Langsung diteruskan hanya kepada Satgas PPKPT**; formulir menampilkan pemberitahuan ini."],
     ["Kecurangan Akademik (plagiarisme / joki)", "Plagiarisme, perjokian, manipulasi nilai atau data penelitian."],
     ["Konflik Kepentingan", "Penilaian atau pengadaan yang melibatkan keluarga/kepentingan pribadi."],
     ["Pelanggaran Tata Tertib Pegawai", "Pelanggaran disiplin dan kode etik pegawai."],
@@ -285,22 +293,25 @@ pindah_halaman(d)
 # ---------------------------------------------------------------- BAB 3
 H1("BAB 3  Panduan Pengelola Panel")
 H2("3.1 Peran dan hak akses")
-para(d, "Panel pengelola ada di **/report** (tautan **Masuk pengelola** di kaki halaman). Ada empat peran:")
-tabel(d, ["Kegiatan", "Admin", "Verifikator saran", "Verifikator WB", "Pimpinan"], [
-    ["Masuk panel dengan akun Google", "✓", "✓", "✓", "✓"],
+para(d, "Panel pengelola ada di **/report** (tautan **Masuk pengelola** di kaki halaman). Ada lima peran:")
+tabel(d, ["Kegiatan", "Admin", "Verifikator saran", "Verifikator WB", "Pimpinan", "Satgas PPKPT"], [
+    ["Masuk panel dengan akun Google", "✓", "✓", "✓", "✓", "✓"],
     ["Melihat semua masukan saran (termasuk menunggu/ditolak, beserta identitas)", "✓", "✓", "—",
-     "Hanya terverifikasi; yang ditolak hanya jumlah & alasan"],
-    ["Memberi suara verifikasi saran", "✓ bila verifikator < 3", "✓", "—", "—"],
-    ["Mengisi tindak lanjut saran", "✓", "—", "—", "✓"],
-    ["Melihat laporan WB beserta identitas pelapor", "✓", "—", "✓", "Hanya terverifikasi, tanpa identitas"],
-    ["Memberi suara verifikasi WB", "✓ bila verifikator WB < 3", "—", "✓", "—"],
-    ["Mengubah status & catatan publik WB (setelah terverifikasi)", "✓", "—", "—", "✓"],
-    ["Export CSV", "✓", "✓", "—", "✓ (sebatas yang boleh dilihat)"],
-    ["Kelola Pengguna & Kelola Unit", "✓", "—", "—", "—"],
-], [5.9, 2.4, 2.6, 2.6, 3.0], ukuran=9)
+     "Hanya terverifikasi; yang ditolak hanya jumlah & alasan", "—"],
+    ["Memberi suara verifikasi saran", "✓ bila verifikator < 3", "✓", "—", "—", "—"],
+    ["Mengisi tindak lanjut saran", "✓", "—", "—", "✓", "—"],
+    ["Melihat laporan WB beserta identitas pelapor (selain kekerasan seksual)", "✓", "—", "✓",
+     "Hanya terverifikasi, tanpa identitas", "—"],
+    ["Memberi suara verifikasi WB", "✓ bila verifikator WB < 3", "—", "✓", "—", "—"],
+    ["Mengubah status & catatan publik WB (setelah terverifikasi)", "✓", "—", "—", "✓", "—"],
+    ["Membuka & menangani laporan kekerasan/pelecehan seksual (tanpa voting)",
+     "Hanya selama belum ada Satgas", "—", "Hanya jumlah", "Hanya jumlah", "✓"],
+    ["Export CSV", "✓", "✓", "—", "✓ (sebatas yang boleh dilihat)", "✓ (laporan Satgas)"],
+    ["Kelola Pengguna & Kelola Unit", "✓", "—", "—", "—", "—"],
+], [4.6, 2.3, 2.0, 2.2, 2.9, 2.5], ukuran=8.5)
 para(d, "Admin ditetapkan dalam konfigurasi server (bukan dari panel); perubahan admin dilakukan pengembang. "
-        "Verifikator dan pimpinan ditambahkan admin lewat menu **Pengguna**. Satu orang boleh memegang lebih "
-        "dari satu peran.", ukuran=10, rata="rata")
+        "Verifikator, pimpinan, dan Satgas ditambahkan admin lewat menu **Pengguna**. Satu orang boleh memegang "
+        "lebih dari satu peran.", ukuran=10, rata="rata")
 
 H2("3.2 Masuk panel")
 langkah(d, 1, f"Buka **{URL}/report** lalu tekan tombol masuk Google.")
@@ -364,6 +375,13 @@ langkah(d, 1, "Panel verifikator WB memberi suara Layak / Tidak layak / Abstain 
 langkah(d, 2, "Setelah **Terverifikasi**, pimpinan/admin mengubah status (Diterima → Sedang ditindaklanjuti → "
               "Selesai, atau Ditolak / Tidak relevan) dan menulis **catatan publik**. Status tidak dapat diubah "
               "sebelum laporan terverifikasi.")
+kotak(d, "Laporan kekerasan / pelecehan seksual", [
+    "Laporan kategori ini **tidak masuk panel verifikator WB** dan tidak di-voting. Hanya akun berperan "
+    "**satgas-ppkpt** yang dapat membukanya (lengkap dengan identitas pelapor), bertanda **Ditangani Satgas PPKPT**.",
+    "Satgas langsung mengubah status dan catatan publik. Verifikator WB, pimpinan, dan admin hanya melihat jumlahnya.",
+    "Selama belum ada akun Satgas terdaftar, admin yang membuka dan menanganinya supaya laporan tidak terlantar, "
+    "lalu meneruskannya ke Satgas/pejabat berwenang.",
+], warna="F1ECFB", garis="6D28D9")
 gambar(d, "a08-wb-detail-potong.png", "Detail laporan, status, dan catatan publik", lebar_cm=16)
 kotak(d, "Hati-hati dengan catatan publik", [
     "Catatan publik **terlihat oleh siapa pun yang memegang Case ID**. Jangan menulis nama terlapor, nama saksi, "
@@ -373,8 +391,8 @@ kotak(d, "Hati-hati dengan catatan publik", [
 
 H2("3.8 Kelola Pengguna (admin)")
 langkah(d, 1, "Buka tab **Pengguna**.")
-langkah(d, 2, "Isi email Google petugas, pilih peran (**verifikator-saran**, **verifikator-wb**, atau "
-              "**pimpinan**), lalu simpan. Petugas langsung dapat masuk.")
+langkah(d, 2, "Isi email Google petugas, pilih peran (**verifikator-saran**, **verifikator-wb**, **pimpinan**, "
+              "atau **satgas-ppkpt**), lalu simpan. Petugas langsung dapat masuk.")
 langkah(d, 3, "Untuk mencabut akses, hapus baris pengguna. Lakukan segera bila petugas pindah tugas.")
 gambar(d, "a09-pengguna-potong.png", "Kelola pengguna panel", lebar_cm=15)
 para(d, "Disarankan minimal 3 verifikator per panel agar admin tidak ikut memutus dan suara mayoritas bermakna. "
@@ -395,8 +413,10 @@ para(d, "Saat ini pemberitahuan kiriman yang menunggu verifikasi dikirim lewat T
         "(usulan: setiap hari kerja).", rata="rata")
 
 H2("3.11 Data dan keamanan")
-butir(d, "Data tersimpan di Google Sheets milik universitas; aplikasi berjalan di Vercel. Akses ke berkas Sheet "
-         "harus dibatasi pada pengelola sistem.")
+butir(d, "Data tersimpan di Google Sheets milik universitas; aplikasi berjalan di Vercel. Folder berkas data "
+         "dibatasi (19 Desember 2026): hanya pengelola sistem dan akun layanan aplikasi yang dapat membukanya. "
+         "Pemegang akses berkas dapat membaca seluruh isi, termasuk laporan Satgas, sehingga daftarnya harus "
+         "sesedikit mungkin dan ditinjau berkala.")
 butir(d, "Pengamanan yang aktif: captcha Cloudflare Turnstile, pembatasan jumlah kiriman (20 per 10 menit), "
          "jebakan bot, penolakan isi berbahaya untuk spreadsheet, login Google untuk pengelola, dan sesi "
          "bertanda tangan. Uji keamanan terakhir: 18–19 Desember 2026.")
@@ -414,19 +434,22 @@ tabel(d, ["Fungsi", "Usulan pemegang"], [
     ["Penanggung jawab layanan", "[[Wakil Rektor / unit yang ditunjuk]]"],
     ["Admin sistem", "[[unit TI / pengelola sistem]]"],
     ["Panel verifikator saran (≥ 3 orang)", "[[mis. unsur Penjaminan Mutu, Kemahasiswaan, BAU]]"],
-    ["Panel verifikator WB (≥ 3 orang)", "[[mis. SPI, Komisi Etik, perwakilan Satgas PPKPT]]"],
+    ["Panel verifikator WB (≥ 3 orang)", "[[mis. SPI, Komisi Etik]]"],
+    ["Satgas PPKPT (peran satgas-ppkpt)", "[[Ketua/anggota Satgas PPKPT; bila belum terbentuk: dosen Psikologi atau "
+     "konselor yang ditunjuk Rektor]]"],
     ["Pimpinan penerima tindak lanjut", "[[Rektor, Wakil Rektor, Dekan sesuai kewenangan]]"],
 ], [7.0, 9.5])
 H2("4.2 Usulan batas waktu layanan")
 tabel(d, ["Tahap", "Saran & Kritik", "Whistleblower"], [
-    ["Verifikasi", "≤ 3 hari kerja", "≤ 3 hari kerja (kekerasan: ≤ 1 hari kerja)"],
+    ["Verifikasi", "≤ 3 hari kerja", "≤ 3 hari kerja (kekerasan seksual: dibuka Satgas ≤ 1 hari kerja)"],
     ["Mulai tindak lanjut", "≤ 7 hari kerja setelah terverifikasi", "Sesuai prosedur unit berwenang"],
     ["Pembaruan status", "Setiap ada perkembangan", "Catatan publik minimal setiap 14 hari"],
     ["Rekap ke pimpinan", "Bulanan", "Bulanan (tanpa identitas)"],
 ], [3.8, 6.0, 6.7])
 H2("4.3 Penanganan khusus")
-butir(d, "**Kekerasan seksual dan perundungan**: koordinasi dengan Satgas PPKPT sesuai Permendikbudristek "
-         "No. 55 Tahun 2024 tentang Pencegahan dan Penanganan Kekerasan di Lingkungan Perguruan Tinggi.")
+butir(d, "**Kekerasan seksual dan perundungan**: aplikasi langsung meneruskan laporan kategori ini ke peran Satgas "
+         "PPKPT, tanpa voting. Satgas menangani sesuai Permendikbudristek No. 55 Tahun 2024 tentang Pencegahan dan "
+         "Penanganan Kekerasan di Lingkungan Perguruan Tinggi. Akun Satgas perlu didaftarkan sebelum layanan dibuka.")
 butir(d, "**Korupsi dan gratifikasi**: diteruskan ke [[SPI / unit pengawasan internal]].")
 butir(d, "**Laporan tentang verifikator atau pimpinan**: verifikator terkait abstain; bila menyangkut pimpinan "
          "penerima tindak lanjut, eskalasi ke [[pejabat satu tingkat di atasnya / Yayasan]].")
@@ -446,6 +469,7 @@ tabel(d, ["Saluran", "Jenis status", "Nilai"], [
     ["Saran", "Kondisi (filter)", "Menunggu verifikasi · Ditolak verifikator · (status tindak lanjut)"],
     ["WB", "Hasil verifikasi", "Menunggu · Terverifikasi · Ditolak"],
     ["WB", "Status (terlihat di Lacak)", "Diterima · Sedang ditindaklanjuti · Selesai · Ditolak · Tidak relevan"],
+    ["WB (kekerasan seksual)", "Penanda panel", "Ditangani Satgas PPKPT (tanpa hasil verifikasi panel)"],
 ], [2.5, 4.3, 9.7])
 
 H1("Lampiran B  Panduan Singkat (dapat dicetak)")

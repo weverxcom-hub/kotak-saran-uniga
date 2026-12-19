@@ -129,21 +129,21 @@ teks(s, 0.8, 3.85, 7.4, 1.0, "Kotak Saran & Kritik dan Saluran Pelaporan Pelangg
 teks(s, 0.8, 5.6, 7.4, 0.4, "Disampaikan kepada Pimpinan Universitas", ukuran=14, warna=PUTIH)
 gambar(s, "p01-beranda.png", 9.55, 0.7, h=6.1)
 s.notes_slide.notes_text_frame.text = (
-    "Tujuan paparan: melaporkan bahwa layanan Suara UNIGA Malang sudah siap dipakai, menjelaskan cara kerjanya, "
+    "Tujuan paparan: melaporkan bahwa layanan Suara UNIGA Malang siap diuji coba, menjelaskan cara kerjanya, "
     "dan meminta beberapa keputusan pimpinan agar layanan berjalan resmi.")
 
 # 2 ------------------------------------------------------------- Ringkasan
 s = slide(); no += 1
-judul(s, "Layanan siap; tata kelola perlu ditetapkan")
+judul(s, "Siap uji coba; tata kelola perlu ditetapkan")
 kartu = [
-    ("1", "Siap dipakai", "Formulir saran dan whistleblower sudah berjalan di situs resmi; "
-     "dapat diisi dari HP tanpa akun."),
+    ("1", "Siap uji coba", "Formulir saran dan whistleblower berjalan di situs resmi, dapat diisi "
+     "dari HP tanpa akun; pengelola resmi belum ditunjuk."),
     ("2", "Terbuka untuk publik", "Sejak Desember 2026 calon mahasiswa, orang tua/wali, alumni, mitra, "
      "dan warga dapat mengirim."),
     ("3", "Sudah diuji", "Uji fungsi dan keamanan 18–19 Desember 2026; pustaka aplikasi diperbarui "
      "ke versi terbaru."),
-    ("4", "Perlu keputusan", "SK pengelola, panel verifikator, pengesahan SOP, dan email resmi penerima "
-     "bukti laporan."),
+    ("4", "Perlu keputusan", "SK pengelola, panel verifikator, akun Satgas PPKPT, pengesahan SOP, dan "
+     "email resmi penerima bukti."),
 ]
 for i, (n, j, d) in enumerate(kartu):
     x = 0.6 + i * 3.08
@@ -255,7 +255,7 @@ teks(s, 0.85, 5.4, 11.6, 1.2, [
     [("Kiriman yang ditolak tidak hilang: ", {"tebal": True, "warna": NAVY}),
      ("pimpinan tetap melihat jumlah dan alasan penolakannya, sehingga kerja panel dapat diawasi.", {})],
     [("Verifikator yang berkonflik kepentingan wajib Abstain; ", {"tebal": True, "warna": NAVY}),
-     ("laporan kekerasan seksual diteruskan ke Satgas PPKPT tanpa menunggu.", {})]], ukuran=15, tengah_v=True)
+     ("laporan kekerasan seksual langsung dan hanya ke Satgas PPKPT, tanpa voting.", {})]], ukuran=15, tengah_v=True)
 kaki(s, no)
 
 # 8 ------------------------------------------------------------- Peran & tampilan pimpinan
@@ -264,12 +264,13 @@ judul(s, "Akses dibagi per peran")
 peran = [("Admin", "Semua fitur, kelola pengguna dan daftar unit"),
          ("Verifikator saran", "Menilai kelayakan masukan"),
          ("Verifikator WB", "Menilai laporan pelanggaran, melihat identitas pelapor"),
-         ("Pimpinan", "Masukan terverifikasi; mengisi tindak lanjut; WB tanpa identitas")]
+         ("Pimpinan", "Hanya yang terverifikasi; mengisi tindak lanjut"),
+         ("Satgas PPKPT", "Satu-satunya pembuka laporan kekerasan seksual")]
 for i, (p, d) in enumerate(peran):
-    y = 1.6 + i * 1.22
-    kotak(s, 0.6, y, 5.3, 1.05, ES)
-    teks(s, 0.85, y + 0.1, 4.9, 0.4, p, ukuran=17, tebal=True, warna=NAVY)
-    teks(s, 0.85, y + 0.5, 4.9, 0.5, d, ukuran=14)
+    y = 1.55 + i * 0.98
+    kotak(s, 0.6, y, 5.3, 0.88, ES if i < 4 else RGBColor(0xFB, 0xF1, 0xD6))
+    teks(s, 0.85, y + 0.06, 4.9, 0.4, p, ukuran=16, tebal=True, warna=NAVY)
+    teks(s, 0.85, y + 0.44, 4.9, 0.42, d, ukuran=13)
 teks(s, 0.6, 6.5, 5.3, 0.4, "Masuk hanya dengan akun Google yang didaftarkan admin.", ukuran=13, miring=True, warna=ABU)
 gambar(s, "a06-pimpinan-potong.png", 6.45, 1.6, w=6.25)
 teks(s, 6.45, 5.55, 6.25, 0.4, "Tampilan rekap dari sisi pimpinan (contoh data)", ukuran=12, miring=True, warna=ABU)
@@ -278,7 +279,7 @@ kaki(s, no)
 # 9 ------------------------------------------------------------- Keamanan
 s = slide(); no += 1
 judul(s, "Keamanan sudah diuji dan diperbarui")
-angka = [("75", "uji otomatis lulus"), ("10", "pemeriksaan keamanan di situs produksi lulus"),
+angka = [("89", "uji otomatis lulus"), ("10", "pemeriksaan keamanan di situs produksi lulus"),
          ("0", "kerentanan pustaka yang diketahui (npm audit, 19-12-2026)")]
 for i, (a, d) in enumerate(angka):
     x = 0.6 + i * 2.55
@@ -296,20 +297,20 @@ for i, t in enumerate(langkah):
 kotak(s, 8.4, 1.65, 4.3, 4.85, RGBColor(0xFB, 0xF1, 0xD6))
 teks(s, 8.65, 1.85, 3.8, 0.5, "Masih terbuka", ukuran=20, tebal=True, warna=NAVY, font=JUDUL_F)
 teks(s, 8.65, 2.45, 3.85, 4.0, [
-    "Akun verifikator dan pimpinan belum didaftarkan di panel.",
-    "Uji login dan penyimpanan data dengan akun pengelola sungguhan.",
+    "Akun verifikator, pimpinan, dan Satgas PPKPT belum didaftarkan di panel.",
+    "Kebijakan retensi data dan cadangan berkala belum ditetapkan.",
     "Email penerima bukti WB masih humas@: sebaiknya email khusus SPI/Komisi Etik.",
 ], ukuran=15, spasi=10)
 kaki(s, no)
 s.notes_slide.notes_text_frame.text = (
-    "Angka berasal dari laporan uji 18-19 Desember 2026 (docs/uji-2026-12-18-pengirim-umum.xlsx dan "
+    "Angka 89 = jumlah uji otomatis (vitest) setelah fitur Satgas PPKPT, 19-12-2026. Angka lain berasal dari laporan uji 18-19 Desember 2026 (docs/uji-2026-12-18-pengirim-umum.xlsx dan "
     "scripts/uji-keamanan.mjs). Belum ada data jumlah kiriman yang disajikan di sini.")
 
 # 10 ------------------------------------------------------------- Keputusan
 s = slide(); no += 1
 judul(s, "Lima keputusan yang dimohonkan kepada pimpinan")
 kep = [("SK pengelola", "Menetapkan unit pengelola dan admin sistem"),
-       ("Panel verifikator", "Minimal 3 orang untuk saran dan 3 orang untuk WB (unsur SPI/Komisi Etik)"),
+       ("Panel verifikator", "3 orang untuk saran, 3 untuk WB (SPI/Komisi Etik), dan akun Satgas PPKPT"),
        ("Pengesahan SOP", "SOP-01 Saran & Kritik dan SOP-02 Whistleblower, termasuk batas waktu"),
        ("Email bukti WB", "Alamat resmi khusus penerima bukti, menggantikan humas@"),
        ("Sosialisasi", "QR di loket layanan, ruang PMB, papan fakultas, dan web kampus")]
@@ -320,14 +321,14 @@ for i, (j, d) in enumerate(kep):
     teks(s, 4.6, y + 0.02, 5.2, 0.85, d, ukuran=15, tengah_v=True)
 kotak(s, 10.25, 1.55, 2.45, 5.1, ES)
 teks(s, 10.45, 1.7, 2.1, 0.8, "Dokumen pendukung", ukuran=16, tebal=True, warna=NAVY)
-teks(s, 10.45, 2.45, 2.1, 4.1, ["Buku Pedoman Penggunaan v1.0", "SOP-01 & SOP-02 (draf)",
+teks(s, 10.45, 2.45, 2.1, 4.1, ["Buku Pedoman Penggunaan v1.1", "SOP-01 & SOP-02 (draf)",
                                 "Laporan uji Desember 2026"], ukuran=14, spasi=12)
 kaki(s, no)
 
 # 11 ------------------------------------------------------------- Langkah 30 hari
 s = slide(); no += 1
 judul(s, "Rencana 30 hari setelah keputusan")
-minggu = [("Minggu 1", ["SK pengelola terbit", "Akun verifikator & pimpinan didaftarkan"]),
+minggu = [("Minggu 1", ["SK pengelola terbit", "Akun verifikator, pimpinan & Satgas didaftarkan"]),
           ("Minggu 2", ["Pelatihan singkat panel (1 jam)", "Uji coba internal: kirim, verifikasi, tindak lanjut"]),
           ("Minggu 3", ["SOP disahkan", "QR dan poster dipasang; tautan di web kampus"]),
           ("Minggu 4", ["Rekap pertama ke pimpinan", "Evaluasi batas waktu dan perbaikan"])]
