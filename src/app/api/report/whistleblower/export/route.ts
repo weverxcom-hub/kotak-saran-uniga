@@ -20,7 +20,7 @@ const COLUMNS: Array<[string, (r: WhistleblowerRow) => string]> = [
   ["Kontak", (r) => r.kontak],
   ["Detail Pelaporan", (r) => r.detail],
   ["Kronologi & Bukti", (r) => r.kronologi],
-  ["Hasil verifikasi", (r) => r.hasil],
+  ["Hasil verifikasi", (r) => (r.satgas ? `Ditangani Satgas PPKPT (${r.hasil})` : r.hasil)],
   ["Suara (layak/tidak/abstain)", (r) =>
     r.verifikasi ? `${r.verifikasi.layak}/${r.verifikasi.tidakLayak}/${r.verifikasi.abstain}` : ""],
   ["Status", (r) => r.status],

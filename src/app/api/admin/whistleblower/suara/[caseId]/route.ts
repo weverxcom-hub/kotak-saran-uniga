@@ -9,6 +9,7 @@ import {
   setWbHasil,
 } from "@/lib/sheets";
 import { serverError } from "@/lib/api-response";
+import { isKategoriSatgas } from "@/lib/whistleblower-config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,6 +42,12 @@ export async function POST(req: Request, props: { params: Promise<{ caseId: stri
   try {
     const row = (await fetchWhistleblowerReports()).find((r) => r.caseId.toUpperCase() === caseId);
     if (!row) throw new CaseNotFoundError(caseId);
+    if (isKategoriSatgas(row.kategori)) {
+      return NextResponse.json(
+        { error: "Laporan kategori ini ditangani langsung Satgas PPKPT, tanpa voting." },
+        { status: 409 },
+      );
+    }
     if (row.hasil !== "Menunggu") {
       return NextResponse.json(
         { error: `Laporan ini sudah diputus (${row.hasil}). Muat ulang panel.` },

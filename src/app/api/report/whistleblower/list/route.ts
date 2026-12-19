@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { aksesSekarang, bolehWb } from "@/lib/akses";
+import { aksesSekarang, bolehLihatSatgas, bolehWb } from "@/lib/akses";
 import { rekapWbUntuk, wbFiltersFromParams } from "@/lib/rekap-wb";
 import { SheetsConfigError } from "@/lib/sheets";
 import { serverError } from "@/lib/api-response";
@@ -22,6 +22,7 @@ export async function GET(req: Request) {
         dalamPanel: akses.dalamPanelWb,
         pimpinan: akses.pimpinan,
         panel: akses.panelWb,
+        satgas: bolehLihatSatgas(akses),
       },
     });
   } catch (e) {
